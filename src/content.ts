@@ -81,7 +81,7 @@ export const DATA_NOTICE = {
     'Kiwimbi International provides these figures for general information and reference only. They are compiled from program reports by Kiwimbi staff and mentors in Kenya, are unaudited and not independently verified, and may be incomplete, estimated or provisional.',
     'Kiwimbi International may correct, revise or withdraw any figure at any time without notice. A printed, saved or shared copy shows the figures on the date it was prepared, and Kiwimbi’s most recent figures replace it.',
     'These figures are not a financial statement, audit, grant or compliance report, certification, or legal statement of any kind, and they do not create, amend or form part of any agreement, commitment or obligation. They are provided “as is”, without representation or warranty of any kind, express or implied, including as to accuracy, completeness or fitness for any purpose.',
-    'Do not rely on them for any legal, financial, funding or contractual decision without written confirmation from Kiwimbi International. To the fullest extent permitted by law, Kiwimbi International and its directors, officers, staff, volunteers and partners accept no liability for any loss or damage arising from any use of, or reliance on, them.',
+    'Do not rely on them for any legal, financial, funding or contractual decision without written confirmation from Kiwimbi International. Neither Kiwimbi International nor its trustees, employees, staff, volunteers or partners are liable for any loss, damage or other consequences arising from any use of, or reliance on, this data.',
     'Do not alter these figures or present them out of context. When sharing them, include this notice and the date they were prepared.',
   ],
 };
