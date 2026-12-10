@@ -310,8 +310,22 @@ describe('payloads', () => {
     expect(forManager.quality?.used).toBe(clean.facts.length);
   });
 
-  it('pre-counts distinct mentors per week, month, term and preset range', () => {
+  it('sends everyone but managers only what the story shows: no mentor counts or targets', () => {
     const p = toPublicPayload(clean, viewer, '2026-09-23');
+    expect(p.mentors).toEqual({ week: {}, month: {}, term: {}, range: {} });
+    expect(p.targets).toEqual([]);
+    expect(p.terms.length).toBeGreaterThan(0);
+  });
+
+  it('passes on a sign-in link for anonymous readers only, and only to Google sign-in', () => {
+    const link = 'https://accounts.google.com/AccountChooser?continue=x';
+    expect(toPublicPayload(clean, { email: '', isManager: false, signInUrl: link }, '2026-09-23').viewer).toEqual({ email: '', isManager: false, signInUrl: link });
+    expect(toPublicPayload(clean, { email: '', isManager: false, signInUrl: 'https://evil.example/x' }, '2026-09-23').viewer).toEqual({ email: '', isManager: false });
+    expect(toPublicPayload(clean, { email: 'm@example.org', isManager: true, signInUrl: link }, '2026-09-23').viewer).toEqual({ email: 'm@example.org', isManager: true });
+  });
+
+  it('pre-counts distinct mentors per week, month, term and preset range, for managers', () => {
+    const p = toPublicPayload(clean, { email: 'manager@example.org', isManager: true }, '2026-09-23');
     const mentorFacts = clean.facts.filter((f) => f.m.startsWith('contact_'));
     const distinct = (from: string, to: string) => new Set(mentorFacts.filter((f) => f.e >= from && f.s <= to).map((f) => f.r)).size;
     expect(p.mentors.week['2026-09-07']).toBe(distinct('2026-09-07', '2026-09-13'));

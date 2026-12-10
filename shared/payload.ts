@@ -3,10 +3,11 @@ import { countMentors } from './mentors';
 import type { CleanResult, ISODate, OpsPayload, PublicFact, PublicPayload } from './types';
 
 /**
- * The browser payload for every allowed viewer. Fields are copied one by one so nothing
- * identifying can slip through: no names, no per-person ids, no row numbers, no issue
- * details. Mentor counts arrive pre-aggregated. Managers also get the manager-only
- * metrics (staff and tailoring meals) and the report counts from the data checks.
+ * The browser payload for every reader, signed in or (when the story is public) not. Fields
+ * are copied one by one so nothing identifying can slip through: no names, no per-person ids,
+ * no row numbers, no issue details. Story readers get only what the story shows; managers
+ * (everyone with the dashboard) also get the manager-only metrics (staff and tailoring meals),
+ * the report counts from the data checks, the pre-counted mentor numbers and the targets.
  */
 export function toPublicPayload(clean: CleanResult, viewer: PublicPayload['viewer'], today: ISODate): PublicPayload {
   const isManager = viewer.isManager === true;
@@ -31,9 +32,9 @@ export function toPublicPayload(clean: CleanResult, viewer: PublicPayload['viewe
     timezone: clean.timezone,
     latestSubmission: clean.latestSubmission,
     facts,
-    mentors: countMentors(clean.facts, clean.terms, today),
+    mentors: isManager ? countMentors(clean.facts, clean.terms, today) : { week: {}, month: {}, term: {}, range: {} },
     terms: clean.terms,
-    targets: clean.targets,
+    targets: isManager ? clean.targets : [],
     quality: isManager
       ? {
           rows: clean.rows,
@@ -42,7 +43,11 @@ export function toPublicPayload(clean: CleanResult, viewer: PublicPayload['viewe
           flagged: clean.issues.filter((i) => !i.excluded).length,
         }
       : null,
-    viewer: { email: viewer.email, isManager },
+    viewer: {
+      email: viewer.email,
+      isManager,
+      ...(!isManager && typeof viewer.signInUrl === 'string' && viewer.signInUrl.startsWith('https://accounts.google.com/') ? { signInUrl: viewer.signInUrl } : {}),
+    },
   };
 }
 

@@ -43,13 +43,22 @@
   const running = $derived(story.programs.filter((x) => x.total));
   const attendances = $derived(running.reduce((a, x) => a + (x.total ?? 0), 0));
   const when = $derived(`${p.phrase[0].toUpperCase()}${p.phrase.slice(1)}`);
+  // The opening sentence leads with learning: books, the library and teaching, then lunches.
+  const lead = $derived(
+    [
+      { verb: 'lent', value: story.books.total, what: 'books' },
+      { verb: 'welcomed', value: story.visits.total, what: 'library visits' },
+      { verb: 'spent', value: story.hours.total, what: 'teaching contact hours with students' },
+      { verb: 'served', value: story.meals.total, what: 'school lunches' },
+    ].filter((c): c is { verb: string; value: number; what: string } => !!c.value),
+  );
 
   const numbers = $derived(
     [
-      { value: story.meals.total, label: 'lunches served', note: story.meals.perSchoolDay ? `About ${fmtInt(story.meals.perSchoolDay)} a school day` : '', color: C.lunch },
       { value: story.visits.total, label: 'library visits', note: story.visits.perSchoolDay ? `About ${fmtInt(story.visits.perSchoolDay)} a school day` : '', color: C.water },
       { value: story.books.total, label: 'books borrowed', note: ratioText ? `${ratioText[0].toUpperCase()}${ratioText.slice(1)}` : '', color: C.coral },
       { value: story.hours.total, label: 'teaching contact hours', note: story.hours.total ? `${fmtInt(story.classroom)} classroom, ${fmtInt(story.mentorship)} mentorship` : '', color: C.leaf },
+      { value: story.meals.total, label: 'lunches served', note: story.meals.perSchoolDay ? `About ${fmtInt(story.meals.perSchoolDay)} a school day` : '', color: C.lunch },
       { value: attendances || null, label: 'program attendances', note: running.length ? `Across ${running.length} skills program${running.length === 1 ? '' : 's'}` : '', color: C.teal },
     ].filter((x) => x.value !== null),
   );
@@ -82,9 +91,11 @@
   <img class="photo" src={PHOTOS.hero.src} alt={PHOTOS.hero.alt} referrerpolicy="no-referrer" style:object-position={PHOTOS.hero.focus} />
 
   {#if numbers.length}
-    <p class="lead">
-      {when}, Kiwimbi’s programs {#if story.meals.total}served <strong>{fmtInt(story.meals.total)}</strong> school lunches{/if}{#if story.visits.total}{story.meals.total ? ', ' : ''}welcomed <strong>{fmtInt(story.visits.total)}</strong> library visits{/if}{#if story.hours.total}{story.meals.total || story.visits.total ? ' and ' : ''}spent <strong>{fmtInt(story.hours.total)}</strong> teaching contact hours with students{/if}.
-    </p>
+    {#if lead.length}
+      <p class="lead">
+        {when}, Kiwimbi’s programs {#each lead as c, i (c.what)}{i === 0 ? '' : i === lead.length - 1 ? ' and ' : ', '}{c.verb} <strong>{fmtInt(c.value)}</strong> {c.what}{/each}.
+      </p>
+    {/if}
     <div class="numbers">
       {#each numbers as n (n.label)}
         <div class="num" style:border-top-color={n.color}>
@@ -98,24 +109,13 @@
     <p class="lead">No activity was reported for these dates.</p>
   {/if}
 
-  {#if story.meals.total}
-    <section>
-      <h2><span class="dot" style:background={C.lunch}></span>{MEALS.title}</h2>
-      <p>{MEALS.body} Lunches at {SCHOOLS_SENTENCE}.</p>
-      <h3>Lunches each {word}</h3>
-      <PrintBars series={[{ name: 'Lunches', color: C.lunch, values: lunchesWeekly }]} {labels} period={word} label="Lunches served each {word}" />
-      <h3>At each school</h3>
-      <PrintHBars rows={schools} label="Lunches served at each school" />
-    </section>
-  {/if}
-
   {#if story.visits.total || story.books.total}
     <section>
       <h2><span class="dot" style:background={C.water}></span>{LIBRARY.title}</h2>
       <p>{LIBRARY.body}</p>
       {#if story.visits.total}
         <h3>Library visits each {word}</h3>
-        <PrintBars series={[{ name: 'Visits', color: C.water, values: visitsWeekly }]} {labels} period={word} label="Library visits each {word}" height={130} />
+        <PrintBars series={[{ name: 'Visits', color: C.water, values: visitsWeekly }]} {labels} period={word} label="Library visits each {word}" />
       {/if}
     </section>
   {/if}
@@ -141,6 +141,17 @@
         label="Teaching contact hours each {word}, classroom and mentorship"
         height={130}
       />
+    </section>
+  {/if}
+
+  {#if story.meals.total}
+    <section>
+      <h2><span class="dot" style:background={C.lunch}></span>{MEALS.title}</h2>
+      <p>{MEALS.body} Lunches at {SCHOOLS_SENTENCE}.</p>
+      <h3>Lunches each {word}</h3>
+      <PrintBars series={[{ name: 'Lunches', color: C.lunch, values: lunchesWeekly }]} {labels} period={word} label="Lunches served each {word}" height={130} />
+      <h3>At each school</h3>
+      <PrintHBars rows={schools} label="Lunches served at each school" />
     </section>
   {/if}
 

@@ -49,5 +49,6 @@ exports/
 .DS_Store
 Thumbs.db
 
-# The web-app deployment ID used by npm run deploy (kept out of the repository)
+# The web-app deployment IDs used by npm run deploy (kept out of the repository)
 .clasp-deployment
+.clasp-staff-deployment

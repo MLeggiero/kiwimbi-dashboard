@@ -450,6 +450,7 @@ The header-based registry keeps old and new columns working side by side.
 
 1. ~~Hosting~~: **Google Apps Script**, restricted to kiwimbi.org (decided September 2026).
 2. ~~Workspace?~~ Yes, kiwimbi.org runs on Google Workspace. **Still open:** will every viewer sign in with a kiwimbi.org account? Outside viewers would need Kiwimbi sign-ins or the Cloudflare fallback.
+   **Decided December 2026: the story goes public.** Anyone can read it at the main link (`data.kiwimbi.org`), without signing in, while the `PUBLIC_STORY` Script Property is `yes`; the figures may be public as long as the notice about them goes with them (it closes the story and every printed report). The dashboard, names and report counts stay behind a Kiwimbi sign-in at a second, Kiwimbi-only deployment, reached through **Staff sign in**. Two deployments because a deployment open to anyone can't be relied on to tell the script who is visiting; the Kiwimbi-only one can. Public readers get only what the story shows (no targets or mentor counts). The story now leads with books and teaching; lunches follow (Kiwimbi: lunch is "not why we exist").
 3. **URL**: share the Apps Script `/exec` link as is, or embed it in a Google Site (restricted to kiwimbi.org) for a friendlier address?
 4. **Managers**: who may see reporter names and the Data health page?
 5. **Definitions**: are the "Number of students attending …" fields weekly headcounts? Is computer-lab usage visits or unique students?

@@ -17,6 +17,8 @@
   const themeLabel = $derived(`Theme: ${themeState.pref === 'system' ? 'match device' : themeState.pref}. Click to change.`);
   const latest = $derived(app.data?.payload.latestSubmission ?? null);
   const managers = $derived(app.mode === 'managers');
+  // Readers who aren't signed in (the public story) get a way in for Kiwimbi staff.
+  const signIn = $derived(app.data?.payload.viewer.signInUrl ?? '');
 </script>
 
 <header class="mast" class:managers>
@@ -26,7 +28,7 @@
     </a>
     <div class="title">
       <span class="name">{managers ? 'Managers’ view' : 'Our impact'}</span>
-      <span class="sub">{managers ? 'Kenya programs, every report' : 'Kenya programs, live from the field · internal'}</span>
+      <span class="sub">{managers ? 'Kenya programs, every report' : 'Kenya programs, live from the field'}</span>
     </div>
 
     <div class="right no-print">
@@ -42,6 +44,10 @@
         <button class="btn" onclick={() => app.setMode('story')}>Back to the story</button>
       {:else}
         <ViewSwitch />
+        {#if signIn}
+          <!-- target="_top": the page sits in Google's frame, and sign-in must take the whole tab. -->
+          <a class="btn signin" href={signIn} target="_top" title="For Kiwimbi staff: sign in with your Kiwimbi Google account to open the dashboard"><Icon name="lock" size={14} /> Staff sign in</a>
+        {/if}
       {/if}
     </div>
   </div>
@@ -111,6 +117,9 @@
   }
   .chip {
     margin-right: 6px;
+  }
+  .signin {
+    text-decoration: none;
   }
   @media (max-width: 720px) {
     .mast {

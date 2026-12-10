@@ -7,18 +7,28 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { bundleServer, PUBLIC_FUNCTIONS } from '../scripts/build-server.mjs';
 import { makeFakeSheet } from '../dev/fake-sheet';
 
+// A made-up deployment ID: the staff deployment's, as npm run deploy builds it into the code.
+const STAFF_ID = 'AKfycbSTAFF0123456789';
+const STAFF_SIGN_IN = 'https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(`https://script.google.com/a/macros/kiwimbi.org/s/${STAFF_ID}/exec`);
+
 let code = '';
+let staffCode = '';
 beforeAll(async () => {
-  code = await bundleServer();
+  code = await bundleServer({ staffDeploymentId: '' });
+  staffCode = await bundleServer({ staffDeploymentId: STAFF_ID });
 });
 
 interface EnvOptions {
   active: string;
   effective?: string;
   props?: Record<string, string>;
+  /** Use the build that knows the staff deployment (npm run deploy after --public). */
+  staff?: boolean;
+  /** What ScriptApp.getService().getUrl() returns: this deployment's own link. */
+  appUrl?: string;
 }
 
-function makeEnv({ active, effective = 'owner@kiwimbi.org', props = {} }: EnvOptions) {
+function makeEnv({ active, effective = 'owner@kiwimbi.org', props = {}, staff = false, appUrl }: EnvOptions) {
   const ctx = vm.createContext({});
   const sheet = makeFakeSheet({ today: '2026-09-23' });
   // Like the real Sheets API: dates as serial numbers (fraction = time of day), empty cells
@@ -110,6 +120,7 @@ function makeEnv({ active, effective = 'owner@kiwimbi.org', props = {} }: EnvOpt
       XFrameOptionsMode: { DEFAULT: 'DEFAULT', ALLOWALL: 'ALLOWALL' },
     },
     ScriptApp: {
+      getService: () => ({ getUrl: () => appUrl ?? null }),
       getProjectTriggers: () => [],
       deleteTrigger: () => undefined,
       newTrigger: () => {
@@ -118,7 +129,7 @@ function makeEnv({ active, effective = 'owner@kiwimbi.org', props = {} }: EnvOpt
       },
     },
   });
-  vm.runInContext(code, ctx);
+  vm.runInContext(staff ? staffCode : code, ctx);
   const call = (name: string, ...args: unknown[]) => (ctx as Record<string, (...a: unknown[]) => unknown>)[name](...args);
   return { ctx, call, logs, counters, properties, cache };
 }
@@ -143,6 +154,14 @@ describe('Apps Script bundle', () => {
     expect(escaped.body).not.toContain('<script>x');
   });
 
+  it('points the sign-in button at the staff deployment when the build knows it, else at this one', () => {
+    const own = makeEnv({ active: '', appUrl: 'https://script.google.com/macros/s/AKfycbMAIN01234567890/exec' }).call('doGet') as { body: string };
+    expect(own.body).toContain('AKfycbMAIN01234567890');
+    const staff = makeEnv({ active: '', staff: true, appUrl: 'https://script.google.com/macros/s/AKfycbMAIN01234567890/exec' }).call('doGet') as { body: string };
+    expect(staff.body).toContain(STAFF_SIGN_IN.replace(/&/g, '&#38;'));
+    expect(staff.body).not.toContain('AKfycbMAIN');
+  });
+
   it('returns minimized data to viewers, from cache after the first read', () => {
     const env = makeEnv({ active: 'staff@kiwimbi.org' });
     const json = env.call('getDashboardData') as string;
@@ -152,7 +171,8 @@ describe('Apps Script bundle', () => {
     expect(payload.today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const leak of ['Mentor Amani', 'Meals Lead', 'drive.google.com', 'example.invalid', 'about 4', '"row"', '"r"', 'detail']) expect(json).not.toContain(leak);
     for (const f of payload.facts) for (const k of Object.keys(f)) expect(['m', 's', 'e', 'v', 't', 'a', 'est', 'loc', 'sch', 'site', 'lvl']).toContain(k);
-    expect(Object.keys(payload.mentors.week).length).toBeGreaterThan(10);
+    expect(payload.mentors).toEqual({ week: {}, month: {}, term: {}, range: {} });
+    expect(payload.targets).toEqual([]);
     expect(payload.quality).toBeNull();
     expect(payload.facts.some((f: { m: string }) => f.m === 'meals_staff_tailoring')).toBe(false);
     env.call('getDashboardData');
@@ -165,6 +185,7 @@ describe('Apps Script bundle', () => {
     expect(payload.viewer).toEqual({ email: 'manager@kiwimbi.org', isManager: true });
     expect(payload.facts.some((f: { m: string }) => f.m === 'meals_staff_tailoring')).toBe(true);
     expect(payload.quality.used).toBe(payload.facts.length);
+    expect(Object.keys(payload.mentors.week).length).toBeGreaterThan(10);
   });
 
   it('ignores data cached by an earlier release', () => {
@@ -217,5 +238,88 @@ describe('Apps Script bundle', () => {
     const viewer = makeEnv({ active: 'staff@kiwimbi.org' });
     expect(viewer.call('refreshCache')).toBe('Refreshed.');
     expect(viewer.counters.opens).toBe(1);
+  });
+  describe('with PUBLIC_STORY on', () => {
+    const open = { PUBLIC_STORY: 'yes' };
+
+    it('serves the page to everyone, signed in or not', () => {
+      for (const active of ['', 'someone@gmail.com', 'staff@kiwimbi.org', 'manager@kiwimbi.org']) {
+        expect(makeEnv({ active, props: open }).call('doGet'), active || 'anonymous').toMatchObject({ kind: 'file', body: 'index' });
+      }
+    });
+
+    it('gives anonymous readers the story numbers only, with the staff sign-in link', () => {
+      for (const active of ['', 'someone@gmail.com']) {
+        const json = makeEnv({ active, props: open, staff: true }).call('getDashboardData') as string;
+        const payload = JSON.parse(json);
+        expect(payload.viewer).toEqual({ email: '', isManager: false, signInUrl: STAFF_SIGN_IN });
+        expect(payload.facts.length).toBeGreaterThan(300);
+        expect(payload.quality).toBeNull();
+        expect(payload.targets).toEqual([]);
+        expect(payload.mentors).toEqual({ week: {}, month: {}, term: {}, range: {} });
+        expect(payload.facts.some((f: { m: string }) => f.m === 'meals_staff_tailoring')).toBe(false);
+        for (const leak of ['Mentor Amani', 'Meals Lead', 'drive.google.com', 'example.invalid', 'gmail', '"row"', '"r"', 'detail']) expect(json).not.toContain(leak);
+      }
+    });
+
+    it('keeps signed-in roles as they were', () => {
+      const viewer = JSON.parse(makeEnv({ active: 'staff@kiwimbi.org', props: open, staff: true }).call('getDashboardData') as string);
+      expect(viewer.viewer).toEqual({ email: 'staff@kiwimbi.org', isManager: false });
+      const manager = JSON.parse(makeEnv({ active: 'manager@kiwimbi.org', props: open, staff: true }).call('getDashboardData') as string);
+      expect(manager.viewer).toEqual({ email: 'manager@kiwimbi.org', isManager: true });
+      expect(manager.quality).not.toBeNull();
+    });
+
+    it('still keeps names, row detail and refreshes from anonymous readers', () => {
+      for (const active of ['', 'someone@gmail.com']) {
+        expect(() => makeEnv({ active, props: open }).call('getOpsData'), active).toThrow(/do not have access/);
+        expect(makeEnv({ active, props: open }).call('refreshCache'), active).toBe('Not allowed.');
+      }
+      expect(() => makeEnv({ active: 'staff@kiwimbi.org', props: open }).call('getOpsData')).toThrow(/managers/);
+    });
+
+    it('stays closed unless the setting says yes', () => {
+      for (const value of ['', 'no', 'false', 'off', 'yes please']) {
+        const env = makeEnv({ active: '', props: { PUBLIC_STORY: value } });
+        expect((env.call('doGet') as { body: string }).body, value).toContain('No access to Kiwimbi Impact');
+        expect(() => env.call('getDashboardData'), value).toThrow(/do not have access/);
+      }
+    });
+  });
+  describe('with DASHBOARD_ACCESS = domain', () => {
+    const domain = { DASHBOARD_ACCESS: 'domain' };
+
+    it('gives everyone signed in at the domain the whole dashboard, Data health and names included', () => {
+      const payload = JSON.parse(makeEnv({ active: 'staff@kiwimbi.org', props: domain }).call('getDashboardData') as string);
+      expect(payload.viewer).toEqual({ email: 'staff@kiwimbi.org', isManager: true });
+      expect(payload.facts.some((f: { m: string }) => f.m === 'meals_staff_tailoring')).toBe(true);
+      expect(Object.keys(payload.mentors.week).length).toBeGreaterThan(10);
+      expect(payload.quality.used).toBe(payload.facts.length);
+      const ops = JSON.parse(makeEnv({ active: 'staff@kiwimbi.org', props: domain }).call('getOpsData') as string);
+      expect(ops.reporters.map((r: { name: string }) => r.name)).toContain('Mentor Amani');
+    });
+
+    it('keeps everyone else out of the dashboard', () => {
+      expect(() => makeEnv({ active: 'someone@gmail.com', props: domain }).call('getDashboardData')).toThrow(/do not have access/);
+      for (const active of ['', 'someone@gmail.com']) {
+        const env = makeEnv({ active, props: { ...domain, PUBLIC_STORY: 'yes' } });
+        const payload = JSON.parse(env.call('getDashboardData') as string);
+        expect(payload.viewer).toEqual({ email: '', isManager: false });
+        expect(payload.quality).toBeNull();
+        expect(() => env.call('getOpsData'), active || 'anonymous').toThrow(/do not have access/);
+      }
+    });
+
+    it('still honors an explicit allow list', () => {
+      const listed = { ...domain, ALLOWED_EMAILS: 'staff@kiwimbi.org' };
+      expect(JSON.parse(makeEnv({ active: 'staff@kiwimbi.org', props: listed }).call('getDashboardData') as string).viewer.isManager).toBe(true);
+      expect(() => makeEnv({ active: 'other@kiwimbi.org', props: listed }).call('getDashboardData')).toThrow(/do not have access/);
+    });
+
+    it('keeps maintenance to MANAGER_EMAILS', () => {
+      const editor = makeEnv({ active: 'staff@kiwimbi.org', effective: 'staff@kiwimbi.org', props: domain });
+      expect(() => editor.call('checkSetup')).toThrow(/MANAGER_EMAILS/);
+      expect(() => editor.call('installTriggers')).toThrow(/MANAGER_EMAILS/);
+    });
   });
 });

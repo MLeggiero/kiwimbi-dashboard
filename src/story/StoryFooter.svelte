@@ -10,6 +10,8 @@
   let { onprint }: { onprint: (target: PrintTarget) => void } = $props();
   const next: Record<ThemePref, ThemePref> = { system: 'light', light: 'dark', dark: 'system' };
   const themeText = $derived(themeState.pref === 'system' ? 'Theme: match device' : `Theme: ${themeState.pref}`);
+  const email = $derived(app.data?.payload.viewer.email ?? '');
+  const signIn = $derived(app.data?.payload.viewer.signInUrl ?? '');
 </script>
 
 <footer class="foot">
@@ -26,8 +28,7 @@
     </section>
     <div class="bottom">
       <p>
-        <strong>Internal:</strong> for Kiwimbi staff only.
-        {#if app.data}Signed in as {app.data.payload.viewer.email}.{/if}
+        {#if email}Signed in as {email}.{app.isManager ? '' : ' The dashboard is for Kiwimbi managers.'}{/if}
         {#if app.data}Figures as of {fmtDay(app.data.today)}, updated {fmtAgo(app.fetchedAt, app.now)}.{/if}
       </p>
       <div class="links no-print">
@@ -35,6 +36,7 @@
         <button onclick={() => setTheme(next[themeState.pref])}>{themeText}</button>
         <a href={SITE} target="_blank" rel="noopener noreferrer">kiwimbi.org</a>
         {#if app.isManager}<button onclick={() => app.setMode('managers')}>Open the dashboard</button>{/if}
+        {#if signIn}<a href={signIn} target="_top">Staff sign in</a>{/if}
       </div>
     </div>
   </div>
@@ -103,9 +105,6 @@
   .bottom p {
     margin: 0;
     max-width: 60em;
-  }
-  .bottom strong {
-    color: var(--on-lake);
   }
   .links {
     display: flex;

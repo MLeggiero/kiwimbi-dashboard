@@ -13,8 +13,21 @@ export interface Config {
   allowedDomain: string | null;
   /** Optional: when set, only these addresses (plus managers) may view. */
   allowedEmails: string[];
-  /** May see reporter names and the Data health page. */
+  /** May see the dashboard, reporter names and the Data health page. */
   managerEmails: string[];
+  /**
+   * Who gets the dashboard and all its data (Data health and reporter names included).
+   * 'managers' (the default): MANAGER_EMAILS only. 'domain' (set DASHBOARD_ACCESS = domain):
+   * everyone allowed to sign in (everyone at ALLOWED_DOMAIN, or on ALLOWED_EMAILS when that is
+   * set). Maintenance (checkSetup, installTriggers) stays with MANAGER_EMAILS either way.
+   */
+  dashboardAccess: 'managers' | 'domain';
+  /**
+   * PUBLIC_STORY = yes: the story is open to everyone, signed in or not. The dashboard, names
+   * and report counts still need a manager's sign-in. Off unless set, so nothing is public by
+   * accident, and turning it off again takes effect at once, without a deploy.
+   */
+  publicStory: boolean;
   cacheSeconds: number;
   timezone: string;
 }
@@ -37,6 +50,8 @@ export function readConfig(props: Record<string, string | undefined>): Config {
     allowedDomain: (props.ALLOWED_DOMAIN ?? '').trim().replace(/^@/, '').toLowerCase() || null,
     allowedEmails: list(props.ALLOWED_EMAILS),
     managerEmails: list(props.MANAGER_EMAILS),
+    publicStory: /^(yes|true|on|1)$/i.test(props.PUBLIC_STORY?.trim() ?? ''),
+    dashboardAccess: /^domain$/i.test(props.DASHBOARD_ACCESS?.trim() ?? '') ? 'domain' : 'managers',
     cacheSeconds: Number.isFinite(seconds) && seconds > 0 ? Math.min(21600, Math.max(60, Math.round(seconds))) : 600,
     timezone: props.TIMEZONE?.trim() || 'Africa/Nairobi',
   };

@@ -36,15 +36,17 @@ export function availablePresets(ds: Dataset): RangePreset[] {
 
 /**
  * The story offers "YTD" only once reports reach back to January 1. Until then it would
- * read as a whole year while covering part of one, so it's greyed out there and the range
- * since the first report takes its place.
+ * read as a whole year while covering part of one, so it's greyed out there.
  */
 export function storyOffersYtd(ds: Dataset): boolean {
   return ds.firstDay <= startOfYear(ds.today);
 }
 
-/** The story's quick ranges: as above, plus "since the first report" while YTD is greyed out. */
+/** The story's only date choices, in order (the dashboard keeps all of PRESETS). */
+export const STORY_RANGES: readonly RangePreset[] = ['last1w', 'last1m', 'last3m', 'ytd'];
+
+/** The story's quick ranges that have days after the first report. YTD among them shows greyed out while storyOffersYtd is false. */
 export function storyPresets(ds: Dataset): RangePreset[] {
   const offered = availablePresets(ds);
-  return storyOffersYtd(ds) || offered.includes('all') ? offered : [...offered, 'all'];
+  return STORY_RANGES.filter((p) => offered.includes(p));
 }

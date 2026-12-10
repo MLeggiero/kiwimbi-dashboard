@@ -1,7 +1,8 @@
 <script lang="ts">
   // The managers' dashboard: highlights for the latest week, month and year at the top of each
   // page, then the charts for the chosen dates, each titled with its takeaway. Checks on the
-  // reports themselves (who reported, rows to fix) are on Data health only. Managers only.
+  // reports themselves (who reported, rows to fix) are on Data health only. Managers only
+  // (everyone signed in when DASHBOARD_ACCESS is domain).
   import { fmtDay, fmtRange } from '../shared/dates';
   import ComparePeriods from './components/ComparePeriods.svelte';
   import FilterBar from './components/FilterBar.svelte';
@@ -54,7 +55,7 @@
   </main>
   <footer>
     <Icon name="lock" size={13} />
-    Confidential: for Kiwimbi managers. Signed in as {app.data!.payload.viewer.email}. Figures come from the Kiwimbi Kenya data submission form and refresh about every 5 minutes.
+    Confidential: for Kiwimbi use only. Signed in as {app.data!.payload.viewer.email}. Figures come from the Kiwimbi Kenya data submission form and refresh about every 5 minutes.
     Staff and tailoring meals appear on the Meals page only and are never part of the meals count.
   </footer>
 </div>

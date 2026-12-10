@@ -3,7 +3,7 @@ import { isoToDay } from '../shared/dates';
 import type { PublicFact, PublicPayload } from '../shared/types';
 import { baselineRange, compareMetrics, focusRange, lengthText, makeComparison } from '../src/lib/compare';
 import { buildDataset } from '../src/lib/dataset';
-import { storyOffersYtd, storyPresets } from '../src/lib/presets';
+import { availablePresets, storyOffersYtd, storyPresets } from '../src/lib/presets';
 
 const d = isoToDay;
 
@@ -90,14 +90,23 @@ describe('comparison periods', () => {
 });
 
 describe('story quick ranges', () => {
-  it('greys out YTD while reports start partway through the year, and offers "since" instead', () => {
+  it('offers only 1 week, 1 month, 3 months and YTD, greyed out while reports start partway through the year', () => {
     const ds = buildDataset(payload(weekly('2026-07-27', '2026-10-12', 500)));
+    expect(storyPresets(ds)).toEqual(['last1w', 'last1m', 'last3m', 'ytd']);
     expect(storyOffersYtd(ds)).toBe(false);
-    expect(storyPresets(ds)).toContain('all');
   });
 
-  it('offers YTD once reports reach back to January 1', () => {
+  it('opens YTD on January 1, 2027 for reports that began July 27, 2026', () => {
+    const facts = weekly('2026-07-27', '2026-12-25', 500);
+    expect(storyOffersYtd(buildDataset(payload(facts, '2026-12-31')))).toBe(false);
+    const newYear = buildDataset(payload(facts, '2027-01-01'));
+    expect(storyOffersYtd(newYear)).toBe(true);
+    expect(storyPresets(newYear)).toEqual(['last1w', 'last1m', 'last3m', 'ytd']);
+  });
+
+  it('keeps the other ranges for the dashboard only', () => {
     const ds = buildDataset(payload(weekly('2025-09-01', '2026-10-12', 500)));
-    expect(storyOffersYtd(ds)).toBe(true);
+    expect(availablePresets(ds)).toEqual(expect.arrayContaining(['lastyear', 'all']));
+    expect(storyPresets(ds)).toEqual(['last1w', 'last1m', 'last3m', 'ytd']);
   });
 });

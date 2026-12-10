@@ -2,7 +2,7 @@ import { dayToIso, isoToDay, shiftMonths, shiftYears } from '../../shared/dates'
 import type { OpsPayload } from '../../shared/types';
 import { fetchDashboard, fetchOps } from './api';
 import { buildDataset, type Dataset } from './dataset';
-import { availablePresets, presetRange, PRESETS, storyOffersYtd, type Preset } from './presets';
+import { availablePresets, presetRange, PRESETS, storyOffersYtd, storyPresets, type Preset } from './presets';
 import { COMPARE_MODES, FOCUS_CHOICES, makeComparison, type CompareMode, type CompareSpec, type Comparison, type Focus } from './compare';
 import { autoGranularity, type Granularity } from './series';
 
@@ -53,20 +53,27 @@ class AppState {
   /** Set while a Print button is printing something other than the default for the view. */
   printTarget = $state<'report' | 'page' | null>(null);
 
-  /** The preset actually in use: one that isn't offered for this data falls back to "all". */
+  /**
+   * The preset actually in use. On the dashboard, one that isn't offered for this data falls
+   * back to "all". The story only has 1 week, 1 month, 3 months and YTD (greyed out until reports
+   * reach back to January 1): anything else, a greyed-out YTD or custom dates chosen on the
+   * dashboard, shows its default there, the last 3 months.
+   */
   activePreset = $derived.by((): Preset => {
     const ds = this.data;
+    const story = this.mode === 'story';
     // The story opens on the last 3 months; the dashboard on year to date.
-    const p: Preset = !this.presetChosen && this.mode === 'story' ? 'last3m' : this.preset;
-    if (!ds || p === 'custom') return p;
-    if (p === 'ytd' && this.mode === 'story' && !storyOffersYtd(ds)) return 'all';
+    const p: Preset = !this.presetChosen && story ? 'last3m' : this.preset;
+    if (!ds) return p;
+    if (story) return p !== 'custom' && storyPresets(ds).includes(p) && (p !== 'ytd' || storyOffersYtd(ds)) ? p : 'last3m';
+    if (p === 'custom') return p;
     return availablePresets(ds).includes(p) ? p : 'all';
   });
 
   range = $derived.by((): [number, number] => {
     const ds = this.data;
     if (!ds) return [0, 0];
-    if (this.preset === 'custom' && this.customFrom !== null && this.customTo !== null) {
+    if (this.activePreset === 'custom' && this.customFrom !== null && this.customTo !== null) {
       // Custom dates can't reach back before the first report either.
       const from = Math.max(Math.min(this.customFrom, this.customTo), ds.firstDay);
       return [from, Math.max(from, this.customFrom, this.customTo)];
@@ -81,6 +88,7 @@ class AppState {
   compareSpec = $derived<CompareSpec>({ mode: this.compare, focus: this.focus, a: this.customA, b: this.customB });
   comparison = $derived<Comparison | null>(this.data ? makeComparison(this.compareSpec, this.data, this.range, this.granularity) : null);
 
+  /** Managers: MANAGER_EMAILS, or everyone signed in when DASHBOARD_ACCESS is domain. */
   isManager = $derived(this.data?.payload.viewer.isManager ?? false);
   /** Only managers can open the managers' view. */
   mode = $derived<Mode>(this.isManager && this.modeChoice === 'managers' ? 'managers' : 'story');

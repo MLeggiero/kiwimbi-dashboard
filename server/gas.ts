@@ -31,6 +31,15 @@ export function viewerEmail_(): string {
   return Session.getActiveUser().getEmail() || '';
 }
 
+/** This deployment's own link, or '' if Apps Script can't say. */
+export function appUrl_(): string {
+  try {
+    return ScriptApp.getService().getUrl() || '';
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Guards maintenance functions (checkSetup, installTriggers). They must be run by a
  * person from the Apps Script editor, never by a viewer through the web app, where

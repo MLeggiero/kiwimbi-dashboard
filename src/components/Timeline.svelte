@@ -1,39 +1,21 @@
 <script lang="ts">
-  // The story's timeline: quick ranges, custom dates and a draggable slider over every
-  // week with reports. It drives the same range as the managers' filters.
-  import { dayParts, dayToIso, fmtDay, fmtRange, isoToDay } from '../../shared/dates';
+  // The story's timeline: four quick ranges, 1 week, 1 month, 3 months and YTD. YTD is greyed
+  // out until reports reach back to January 1 (the round of reporting began partway through a
+  // year). The dashboard has the full date controls.
+  import { dayParts, fmtRange } from '../../shared/dates';
   import { storyOffersYtd, storyPresets, type Preset } from '../lib/presets';
   import { app } from '../lib/state.svelte';
-  import { monthLong } from '../lib/story';
   import Icon from './Icon.svelte';
-  import RangeBrush from './RangeBrush.svelte';
 
   let { onprint }: { onprint: () => void } = $props();
 
   const ds = $derived(app.data!);
   const year = $derived(dayParts(ds.today).y);
-  const since = $derived.by(() => {
-    const f = dayParts(ds.firstDay);
-    return `Since ${monthLong(f.m).slice(0, 3)} ${f.d}${f.y === year ? '' : `, ${f.y}`}`;
-  });
-  const labels = $derived<Record<string, string>>({ last1w: '1 week', last1m: '1 month', last3m: '3 months', ytd: 'YTD', term: 'This term', lastyear: String(year - 1), all: since });
-  // Ranges that fall entirely before the first report (or would repeat YTD) aren't offered.
-  // YTD is greyed out until reports reach back to January 1.
-  const order = ['last1w', 'last1m', 'last3m', 'ytd', 'term', 'lastyear', 'all'] as const;
+  const labels: Record<string, string> = { last1w: '1 week', last1m: '1 month', last3m: '3 months', ytd: 'YTD' };
   const ytdOff = $derived(!storyOffersYtd(ds));
-  const choices = $derived(
-    order.filter((p) => storyPresets(ds).includes(p)).map((p): { id: Preset; label: string; off: boolean } => ({ id: p, label: labels[p], off: p === 'ytd' && ytdOff })),
-  );
-  let open = $state(false);
+  const choices = $derived(storyPresets(ds).map((p): { id: Preset; label: string; off: boolean } => ({ id: p, label: labels[p], off: p === 'ytd' && ytdOff })));
   const from = $derived(app.range[0]);
   const to = $derived(app.range[1]);
-
-  function setDate(which: 'from' | 'to', value: string) {
-    const d = isoToDay(value);
-    if (!Number.isFinite(d)) return;
-    if (which === 'from') app.setCustom(d, to);
-    else app.setCustom(from, d);
-  }
 </script>
 
 <div class="timeline no-print">
@@ -42,26 +24,15 @@
       <span class="lbl" id="timeline-label">Timeline</span>
       <div class="choices" role="group" aria-labelledby="timeline-label">
         {#each choices as c (c.id)}
-          <button aria-pressed={app.activePreset === c.id} disabled={c.off} title={c.off ? `Not available yet: reports start ${fmtDay(ds.firstDay)}` : undefined} onclick={() => app.setPreset(c.id)}>{c.label}</button>
+          <button aria-pressed={app.activePreset === c.id} disabled={c.off} title={c.off ? `Year to date opens on January 1, ${year + 1}` : undefined} onclick={() => app.setPreset(c.id)}>{c.label}</button>
         {/each}
-        <button aria-pressed={app.activePreset === 'custom'} aria-expanded={open} onclick={() => (open = !open)}>Custom</button>
       </div>
     </div>
     <span class="range num" aria-live="polite"><span class="showing">Showing</span> {fmtRange(from, to)}</span>
-    <button class="print" onclick={onprint} title="A two-page impact report for these dates: print it, or choose “Save as PDF” in the print window">
+    <button class="print" onclick={onprint} title="An impact report for these dates: print it, or choose “Save as PDF” in the print window">
       <Icon name="printer" size={15} /> Print report
     </button>
   </div>
-  {#if open}
-    <div class="panel">
-      <div class="dates">
-        <label>From <input type="date" value={dayToIso(from)} min={dayToIso(ds.firstDay)} max={dayToIso(to)} onchange={(e) => setDate('from', e.currentTarget.value)} /></label>
-        <label>To <input type="date" value={dayToIso(to)} min={dayToIso(from)} max={dayToIso(ds.today)} onchange={(e) => setDate('to', e.currentTarget.value)} /></label>
-        <span class="hint">or drag the window below</span>
-      </div>
-      <RangeBrush />
-    </div>
-  {/if}
 </div>
 
 <style>
@@ -152,34 +123,6 @@
   .print:hover {
     background: var(--ink);
     color: var(--paper);
-  }
-  .panel {
-    padding: 4px 0 10px;
-  }
-  .dates {
-    display: flex;
-    align-items: center;
-    gap: 8px 16px;
-    flex-wrap: wrap;
-    font-size: 13px;
-    color: var(--ink-3);
-  }
-  .dates label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .dates input {
-    height: 32px;
-    border: 1px solid var(--rule-strong);
-    border-radius: 3px;
-    background: var(--card);
-    color: var(--ink);
-    padding: 0 8px;
-    font-size: 13px;
-  }
-  .hint {
-    font-style: italic;
   }
   @media (max-width: 720px) {
     .bar {

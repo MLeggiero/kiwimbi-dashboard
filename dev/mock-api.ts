@@ -1,6 +1,6 @@
 // Local development stand-in for google.script.run. Serves the synthetic sheet through
-// the same pipeline the server uses. Add ?role=viewer to the URL to preview as a
-// non-manager, ?start=YYYY-MM-DD to preview a DATA_START, ?today=YYYY-MM-DD to preview another
+// the same pipeline the server uses. Add ?role=viewer to the URL to preview as a signed-in
+// non-manager, ?role=public as an anonymous reader of the public story, ?start=YYYY-MM-DD to preview a DATA_START, ?today=YYYY-MM-DD to preview another
 // day (later weeks of fake contact hours, say), or ?fail=1 for the error state.
 
 import { makeFakeSheet } from './fake-sheet';
@@ -29,8 +29,15 @@ export async function call(fn: string): Promise<string> {
   const key = `${today}|${start}`;
   if (!cached.has(key)) cached.set(key, runPipeline(makeFakeSheet({ today }), { today, timezone: 'Africa/Nairobi', generatedAt: new Date().toISOString(), hashName: fakeHash, dataStart: start || undefined }));
   const clean = cached.get(key)!;
-  const isManager = params.get('role') !== 'viewer';
-  if (fn === 'getDashboardData') return JSON.stringify(toPublicPayload(clean, { email: 'you@example.org', isManager }, today));
+  const role = params.get('role');
+  const isManager = role !== 'viewer' && role !== 'public';
+  if (fn === 'getDashboardData') {
+    const viewer =
+      role === 'public'
+        ? { email: '', isManager, signInUrl: 'https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fscript.google.com%2Fa%2Fmacros%2Fexample.org%2Fs%2FDEV%2Fexec' }
+        : { email: 'you@example.org', isManager };
+    return JSON.stringify(toPublicPayload(clean, viewer, today));
+  }
   if (fn === 'getOpsData') {
     if (!isManager) throw new Error('The Data health page is for dashboard managers.');
     return JSON.stringify(toOpsPayload(clean));

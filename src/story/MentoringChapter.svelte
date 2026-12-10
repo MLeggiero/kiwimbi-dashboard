@@ -33,7 +33,7 @@
   );
 </script>
 
-<Chapter id="mentoring" n="03" kicker={MENTORING.kicker} title={MENTORING.title} tone="leaf" photo={PHOTOS.mentoring}>
+<Chapter id="mentoring" n="02" kicker={MENTORING.kicker} title={MENTORING.title} tone="leaf" photo={PHOTOS.mentoring} flip>
   {#snippet intro()}
     <p class="body">{MENTORING.body}</p>
   {/snippet}

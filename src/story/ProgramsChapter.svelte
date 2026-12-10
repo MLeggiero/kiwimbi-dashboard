@@ -19,7 +19,7 @@
   const rows = $derived(
     PROGRAM_COPY.map((c, i) => {
       const stat = story.programs.find((x) => x.id === c.metric);
-      const chart = stat?.total ? buildColumns({ ds, period: p, theme, series: [{ name: c.name, color: theme.series[SERIES[i % SERIES.length]], metrics: [c.metric] }], unit: 'attendances', average: false }) : null;
+      const chart = stat?.total ? buildColumns({ ds, period: p, theme, series: [{ name: c.name, color: theme.series[SERIES[i % SERIES.length]], metrics: [c.metric] }], unit: 'attendances', average: false, yName: 'Attendances' }) : null;
       return { ...c, stat, chart, color: COLORS[i % COLORS.length], shape: SHAPES[i % SHAPES.length] };
     }),
   );

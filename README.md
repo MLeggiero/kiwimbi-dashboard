@@ -1,13 +1,15 @@
 # Kiwimbi Impact
 
-A private, internal impact site for Kiwimbi's Kenya programs (school lunches, the library, mentoring,
+An impact site for Kiwimbi's Kenya programs (the library, teaching and mentoring, school lunches,
 skills programs), built as a **Google Apps Script web app**. It reads the "Kiwimbi Kenya Data Submission"
-Google Sheet and is only visible to signed-in Kiwimbi Google accounts.
+Google Sheet. The story can be public (see *Going public*); the dashboard is for Kiwimbi managers (or,
+with one setting, everyone at Kiwimbi), signed in with their Kiwimbi Google accounts.
 
-- **The story** (everyone signed in): photos, short program descriptions and a few clear numbers for any
-  stretch of time (this year, this term, the last 4 or 12 weeks, last year, since reporting began, or custom
-  dates and a draggable timeline). Words and photos live in `src/content.ts`.
-- **The dashboard** (people in `MANAGER_EMAILS`, who land here and can switch to the story): each page
+- **The story** (everyone signed in, or anyone once it is public): photos, short program descriptions and a few clear numbers for
+  the last week, month or 3 months, or the year to date (greyed out until reports reach back to January 1;
+  for the current round of reporting, from January 1, 2027). Words and photos live in `src/content.ts`.
+- **The dashboard** (people in `MANAGER_EMAILS`, or everyone who can sign in when `DASHBOARD_ACCESS` is
+  `domain`; they land here and can switch to the story): each page
   opens with highlights in plain words (last week, last month and the year so far, each against the
   period before, with school breaks explained), then one labelled date control and a few explanatory
   charts, each titled with its takeaway ("Ikapolok grew most (+26%)"). Chart options and a "Compare two
@@ -22,7 +24,7 @@ Anyone can fork it without getting access to anything.
                       │  read with the owner's permission, inside Google
                       ▼
           Apps Script (this repo, built into Code.js)
-          · checks who is asking (kiwimbi.org accounts only)
+          · checks who is asking (the dashboard: Kiwimbi managers only)
           · cleans and checks every row, drops names and links
           · caches the result for a few minutes
                       │
@@ -34,19 +36,19 @@ Anyone can fork it without getting access to anything.
 
 | Question | Answer |
 |---|---|
-| Who can open it? | Google requires sign-in before the page loads. The deployment is limited to **kiwimbi.org accounts**, and the server re-checks every request against `ALLOWED_DOMAIN` / `ALLOWED_EMAILS`. It fails closed: no visible identity, or no access list configured, means no access. |
+| Who can open it? | Until the story is public: Google requires sign-in before the page loads, the deployment is limited to **kiwimbi.org accounts**, and the server re-checks every request against `ALLOWED_DOMAIN` / `ALLOWED_EMAILS`. Once it is public (see *Going public*): anyone can read the story at the main link, without signing in, **only while the `PUBLIC_STORY` Script Property is `yes`**; the dashboard, with names and report counts, still needs a Kiwimbi sign-in (`MANAGER_EMAILS` only, unless `DASHBOARD_ACCESS` is `domain`), checked on every request. Either way it fails closed: no visible identity, or no access list configured, means no dashboard. |
 | Do viewers need access to the spreadsheet? | No. The script reads the sheet as its owner. After switching over, remove dashboard viewers from the sheet's sharing list. |
-| What reaches a viewer's browser? | Numbers, dates and program names only. **No reporter names, per-person IDs, row numbers, photo links or free text.** "Mentors reporting" is counted on the server for fixed periods (each week, month, term and preset range), so nobody can rebuild one person's schedule from the page. Staff and tailoring meals and the data-check counts (reports used, left out, flagged) are sent to managers only. |
-| Who sees names? | Only addresses in `MANAGER_EMAILS`, on the **Data health** page (who reported, rows to fix). Names travel only in the manager-only data (`getOpsData`). |
-| Downloads | Table views and CSV/PNG downloads are in the managers' view only. |
+| What reaches a viewer's browser? | Numbers, dates and program names only. **No reporter names, per-person IDs, row numbers, photo links or free text.** Story readers (anonymous readers of the public story, and signed-in viewers without the dashboard) get only what the story shows. The dashboard's users also get staff and tailoring meals, the data-check counts (reports used, left out, flagged), targets and "Mentors reporting" (counted on the server for fixed periods, so nobody can rebuild one person's schedule). |
+| Who sees names? | The dashboard's users, on the **Data health** page (who reported, rows to fix): addresses in `MANAGER_EMAILS`, or everyone allowed to sign in when `DASHBOARD_ACCESS` is `domain`. Never story readers. Names travel only in the dashboard-only data (`getOpsData`). |
+| Downloads | Table views and CSV/PNG downloads are in the dashboard only. |
 | Where are the secrets? | In the Apps Script project's **Script Properties** (sheet ID, access lists) and a hashing key the script creates itself. `.clasp.json` (which names your script project) is git-ignored. |
 | What guards the repo? | A no-data guard runs **before every commit and push** (git hooks installed by `npm install`), before `npm run push`, and in CI. It blocks spreadsheets, CSV/HAR/PDF files, Drive shortcuts, dashboard exports, credential and key files, Google API keys, document links and bare document IDs. Optionally, put real names and the sheet ID in `~/.kiwimbi-guard-denylist`, **outside the repo**, one per line; the guard then blocks those too, without printing them. Also turn on GitHub secret scanning with push protection for the repository. |
 | What keeps it safe to operate? | A standalone script, not one attached to the sheet (otherwise every sheet editor could edit it); a Kiwimbi-owned owner account with 2-step verification; **only managers as editors of the Apps Script project** (its server-side cache holds names); deploy from a trusted computer (no Google credentials in GitHub). |
 
 Only six server functions exist at the top level of `Code.js`. Anything else is private and can't be
 called from a browser. `checkSetup` and `installTriggers` run only from the Apps Script editor, by an
-account listed in `MANAGER_EMAILS`. `refreshCache` answers only its trigger or signed-in viewers, returns
-no data, and rebuilds at most once a minute.
+account listed in `MANAGER_EMAILS`. `refreshCache` answers only its trigger or signed-in viewers (never
+anonymous readers), returns no data, and rebuilds at most once a minute.
 
 ## One-time setup (about 30 minutes)
 
@@ -69,17 +71,24 @@ That account becomes the script's owner, so ideally use a shared admin or data a
      use for maintenance**, since `checkSetup` and `installTriggers` only run for managers.
 7. **Check the setup:** in the editor, choose `checkSetup`, click Run, and approve the permissions (read-only Sheets, your email address, triggers). The log should show only `OK` lines, plus counts. It never prints data.
 8. **Keep data fresh:** run `installTriggers` once. It refreshes the cache every 5 minutes.
-9. **Deploy:** click Deploy, then New deployment, then Web app. Set Execute as: *Me*; Who has access: *Anyone within kiwimbi.org* (these are also the defaults in `appsscript.json`). Copy the `/exec` link and share it with viewers.
+9. **Deploy:** click Deploy, then New deployment, then Web app. Set Execute as: *Me*; Who has access: *Anyone within kiwimbi.org* (these are also the defaults in `appsscript.json`). Then run `npm run deploy -- <deploymentId>` once (see *Updating*); it prints **the link to share**.
+   Share that link, not the bare `/exec` one. It opens Google's sign-in (or account chooser) first, then the
+   site as the viewer's kiwimbi.org account. The bare link fails for anyone not already signed in to Kiwimbi
+   in that browser: Google says the file "does not exist" and offers no sign-in. With the shared link, people
+   can use a browser or Chrome profile signed in to a personal account: they add their Kiwimbi account once
+   and stay signed in to both. `npm run link` prints the link again any time.
 10. **Test it:**
-    - The link loads for a kiwimbi.org account.
-    - In a private window with a personal Gmail account, Google refuses.
+    - The shared link loads for a kiwimbi.org account.
+    - In a private window, the shared link asks you to sign in; a personal Gmail account is refused, a kiwimbi.org one gets in.
+    - In a browser signed in to a personal account, the shared link lets you add your Kiwimbi account and then opens the site.
     - A colleague who isn't a manager doesn't see Data health.
 
 ## Updating
 
 Each deployment serves a fixed version of the code: uploading new code does **not** change what the link
 shows until that deployment is moved to a new version. (A *New deployment* makes a second link and leaves
-the old one on the old version; archive extra deployments so there is only one link.)
+the old one on the old version; archive extra deployments so there is only one link, or two once the story
+is public: see *Going public*.)
 
 One step, once set up:
 
@@ -87,13 +96,48 @@ One step, once set up:
 npm run deploy
 ```
 
-It runs the checks, uploads the code, saves a new version and points the existing deployment at it. The
-first time, pass the deployment ID (from `npx clasp list-deployments`: the part of the link between `/s/`
+It runs the checks, uploads the code, saves a new version and points the existing deployment at it (both
+deployments once the story is public). The first time, pass the deployment ID (from `npx clasp list-deployments`: the part of the link between `/s/`
 and `/exec`): `npm run deploy -- <deploymentId>`. It is saved in `.clasp-deployment` (git-ignored) for next
 time. If clasp reports `invalid_grant`, run `npx clasp login` and try again.
 
-By hand instead: `npm run push`, then in the Apps Script editor open Deploy, then Manage deployments, then
-the pencil icon on the deployment people use. Set Version to *New version* and click Deploy. Reload open tabs.
+By hand instead (one deployment only): `npm run push`, then in the Apps Script editor open Deploy, then
+Manage deployments, then the pencil icon on the deployment people use. Set Version to *New version* and click
+Deploy. Reload open tabs. Once the story is public, use `npm run deploy`: each deployment needs its own
+version, because who may open it is saved with the version.
+
+## Going public
+
+The story can be open to anyone, while the dashboard stays behind a Kiwimbi sign-in. That takes two
+deployments of the same code:
+
+- **The main deployment**, the one `data.kiwimbi.org` points to, is open to anyone (*Who has access:
+  Anyone*). It shows the story, with a **Staff sign in** button at the top and in the footer.
+- **A staff deployment**, Kiwimbi accounts only, as before. The button leads there: managers get the
+  dashboard; other Kiwimbi accounts see the story, or the dashboard too when `DASHBOARD_ACCESS` is `domain`.
+
+Once:
+
+1. `npm run deploy -- --public`. It creates the staff deployment (its ID is saved in
+   `.clasp-staff-deployment`, git-ignored), opens the main deployment to anyone and prints both links. From
+   then on, `npm run deploy` updates both. Until step 2, people who aren't signed in still get the sign-in page.
+2. In the Apps Script editor, open Project Settings, then Script Properties, and set `PUBLIC_STORY` to `yes`.
+   The story is public from the next page load. To take it down, set `PUBLIC_STORY` to `no`: that takes
+   effect at once, with no deploy.
+3. Make sure `data.kiwimbi.org` points at the **public link** printed by `npm run deploy` (the plain `/exec`
+   link). If it points at the sign-in link (`accounts.google.com/AccountChooser…`), visitors are asked to
+   sign in first. `npm run link` prints both links again.
+4. Test it:
+   - In a private window, `data.kiwimbi.org` opens the story without signing in, with the notice about the
+     figures at the foot of the page and in the printed report.
+   - **Staff sign in** asks for a Kiwimbi account; a manager lands on the dashboard; a personal Gmail account
+     is refused.
+
+If the deploy stops with an error about who may open the web app, Kiwimbi's Google Workspace may not allow
+sharing outside the organization; an administrator has to allow it first. Every deploy saves two versions,
+and Apps Script limits how many a project keeps: if a deploy fails for that reason, delete old versions in the
+editor (Project history). Google shows visitors who aren't signed in a grey "This application was created by
+a Google Apps Script user" bar; it can't be removed.
 
 ## Settings (Script Properties)
 
@@ -102,7 +146,9 @@ the pencil icon on the deployment people use. Set Version to *New version* and c
 | `SHEET_ID` | yes | The responses spreadsheet |
 | `ALLOWED_DOMAIN` | yes* | Viewers must sign in with an address at this domain, e.g. `kiwimbi.org` |
 | `ALLOWED_EMAILS` | no | If set, only these addresses (plus managers) may view |
-| `MANAGER_EMAILS` | yes | May see reporter names, the Data health page and downloads |
+| `MANAGER_EMAILS` | yes | May see the dashboard, reporter names, the Data health page and downloads |
+| `DASHBOARD_ACCESS` | no | Who gets the dashboard and all its data, Data health and reporter names included. `managers` (the default): `MANAGER_EMAILS` only. `domain`: everyone allowed to sign in (everyone at `ALLOWED_DOMAIN`, or only those on `ALLOWED_EMAILS` when that is set). `checkSetup` and `installTriggers` stay with `MANAGER_EMAILS` either way. Takes effect at the next page load, no deploy |
+| `PUBLIC_STORY` | no | `yes` opens the story to anyone, signed in or not (see *Going public*). Anything else, or unset, keeps it to signed-in viewers |
 | `RESPONSES_TAB` | no | Default `Form Responses` |
 | `NAME_MAP_TAB` | no | Default `Name Mappings` (canonical name in column A, comma-separated variations in B) |
 | `TERMS_TAB` | no | Default `Dashboard Terms` |
@@ -166,7 +212,7 @@ npm run check    # type checks
 npm run verify   # guard + check + test + build: run before pushing
 ```
 
-Local preview options: `?role=viewer` (as a non-manager), `?view=story` (the story, as a manager), `?start=YYYY-MM-DD` (preview a `DATA_START`), `?fail=1` (error state).
+Local preview options: `?role=viewer` (as a signed-in non-manager), `?role=public` (as an anonymous reader of the public story), `?view=story` (the story, as a manager), `?start=YYYY-MM-DD` (preview a `DATA_START`), `?fail=1` (error state).
 
 The story loads the Kiwimbi logo and program photos from kiwimbi.org's public media library (no data is
 sent; the page sets `no-referrer`). If kiwimbi.org is unreachable, the page shows the name in type and
@@ -187,6 +233,9 @@ docs/       PLAN.md, the design and decision record
 
 - **"The Google Sheets API service is not enabled" or "Sheets API has not been used in project…":** the script reads the sheet through the Sheets API (read-only), which `appsscript.json` turns on. If Google still reports it off, open the editor, click **+** next to *Services*, choose **Google Sheets API**, click **Add**, and run `checkSetup` again.
 - **"Specified permissions are not sufficient to call SpreadsheetApp.openById":** you're running an older build. Run `npm run push`, reload the editor, and try again.
+- **"Staff sign in" opens the story again instead of the dashboard:** that account isn't in `MANAGER_EMAILS`
+  (the footer says who is signed in), and `DASHBOARD_ACCESS` isn't `domain`. Add the address, or set
+  `DASHBOARD_ACCESS` to `domain` to give everyone at Kiwimbi the dashboard.
 - **"No access" page for a Kiwimbi colleague:** check `ALLOWED_EMAILS` (if set) and that they're signed in with their kiwimbi.org account. People with several Google accounts in one browser should use a separate browser profile or a private window.
 - **A gray "This application was created by a Google Apps Script user" bar:** Google adds this to Apps Script web apps. It can't be removed from inside the app.
 - **Numbers look stale:** run `checkSetup` in the editor. It reports whether the refresh trigger is installed.

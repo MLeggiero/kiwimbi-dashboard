@@ -19,7 +19,7 @@
   const ratioText = $derived(r === null || r <= 0 ? '' : r >= 1 ? `${fmtOne(r)} books per visit.` : `One book for every ${Math.round(1 / r)} visits.`);
 </script>
 
-<Chapter id="library" n="02" kicker={LIBRARY.kicker} title={LIBRARY.title} tone="water" photo={PHOTOS.reading} flip>
+<Chapter id="library" n="01" kicker={LIBRARY.kicker} title={LIBRARY.title} tone="water" photo={PHOTOS.reading}>
   {#snippet intro()}
     <p class="body">{LIBRARY.body}</p>
   {/snippet}

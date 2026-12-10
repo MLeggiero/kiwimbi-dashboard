@@ -29,9 +29,9 @@
   <Hero {story} />
   <Glance {story} />
   <HowWeCount />
-  <MealsChapter {story} {ds} {theme} />
   <LibraryChapter {story} {ds} {theme} />
   <MentoringChapter {story} {ds} {theme} />
+  <MealsChapter {story} {ds} {theme} />
   <ProgramsChapter {story} {ds} {theme} />
 </main>
 <StoryFooter {onprint} />

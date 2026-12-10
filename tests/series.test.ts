@@ -74,10 +74,10 @@ describe('spreading reports across days', () => {
   });
 });
 
-describe('mentor counts from the server', () => {
+describe('mentor counts from the server (managers only)', () => {
   const today = '2026-09-23';
   const opts = { today, timezone: 'Africa/Nairobi', generatedAt: '', hashName: (n: string) => n };
-  const ds = buildDataset(toPublicPayload(runPipeline(makeFakeSheet({ today }), opts), { email: '', isManager: false }, today));
+  const ds = buildDataset(toPublicPayload(runPipeline(makeFakeSheet({ today }), opts), { email: '', isManager: true }, today));
 
   it('answers for preset ranges, whole weeks, whole months and terms', () => {
     const [from, to] = presetRange('ytd', ds);

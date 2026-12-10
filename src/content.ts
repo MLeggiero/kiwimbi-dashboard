@@ -37,7 +37,7 @@ export const LOGO = {
 export const SITE = 'https://kiwimbi.org/';
 
 export const PHOTOS = {
-  hero: slide(3, 'Two smiling girls eat lunch from plates at school', 'Lunchtime.', '50% 40%'),
+  hero: slide(7, 'Children sit among bookshelves with their hands raised', 'Hands up.', '50% 45%'),
   lunch: {
     src: `${UPLOADS}2019/01/2d331901-e0be-42bc-b142-76732148a394.jpg`,
     alt: 'Students in school uniforms eat lunch together in the shade of a tree',
@@ -128,7 +128,7 @@ export const PROGRAM_COPY: ProgramCopy[] = [
 ];
 
 /**
- * "How we count": written for staff who haven't seen the data behind the page. Keep every
+ * "How we count": written for readers who haven't seen the data behind the page. Keep every
  * statement in step with the code (shared/pipeline.ts, src/lib/dataset.ts, src/lib/series.ts).
  */
 export const HOW_WE_COUNT = {
@@ -137,11 +137,11 @@ export const HOW_WE_COUNT = {
   steps: [
     {
       title: 'Someone in Kenya sends a report',
-      text: 'Each report gives a number (for example, meals served at Kidek), what it counts, and the dates it covers: a start date and an end date. Most reports cover one school week (Monday to Friday).',
+      text: 'Each report gives a number (for example, visits to the Kiwimbi Library), what it counts, and the dates it covers: a start date and an end date. Most reports cover one school week (Monday to Friday).',
     },
     {
       title: 'The number is placed on the days it happened',
-      text: 'Figures follow the dates the activity took place, not the day the form was sent. A report is spread evenly across the days it covers: school days for school programs (meals, the library, mentoring, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, kitchen gardens). A report covering three weeks shows as three steady weeks, not one spike.',
+      text: 'Figures follow the dates the activity took place, not the day the form was sent. A report is spread evenly across the days it covers: school days for school programs (the library, mentoring, meals, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, kitchen gardens). A report covering three weeks shows as three steady weeks, not one spike.',
     },
     {
       title: 'Days are added up',
@@ -149,7 +149,7 @@ export const HOW_WE_COUNT = {
     },
     {
       title: 'Only the current round of reporting',
-      text: 'The page starts on the day the current round of reporting began (shown on the timeline). Reports from before then are not counted, and a report that runs across that day only counts its share from that day on.',
+      text: 'The page starts on the day the current round of reporting began: the timeline goes back no further. Reports from before then are not counted, and a report that runs across that day only counts its share from that day on.',
     },
     {
       title: 'The page stays up to date',
@@ -171,10 +171,10 @@ export const HOW_WE_COUNT = {
     },
   ],
   measures: [
-    { tone: 'sun', term: 'Lunches (school meals)', text: `Meals served to pupils at ${SCHOOLS_SENTENCE}, reported for each school. Meals for staff and tailoring students are recorded separately and are not part of this count.` },
     { tone: 'water', term: 'Library visits', text: 'Visits to the Kiwimbi Library in Amagoro, as reported by the Library. One person who comes twice counts as two visits.' },
     { tone: 'coral', term: 'Books borrowed', text: 'Books checked out at the Library, its satellite libraries and outreach schools, reported by location from October 22, 2026. “One book for every 2 visits” compares books borrowed at the Library with its visits over the same dates.' },
     { tone: 'leaf', term: 'Teaching contact hours', text: 'Time Kiwimbi mentors spend teaching or mentoring students, in classrooms and in mentoring sessions, counted once however many students are there. Weeks reported as lesson counts are estimated at 40 minutes a lesson.' },
+    { tone: 'sun', term: 'Lunches (school meals)', text: `Meals served to pupils at ${SCHOOLS_SENTENCE}, reported for each school. Meals for staff and tailoring students are recorded separately and are not part of this count.` },
     { tone: 'teal', term: 'Attendances (skills programs)', text: 'One student at one session. If 20 students come to art every week for 4 weeks, that is 80 attendances. Used for sports, art, tailoring, carpentry, the computer lab, holiday camps and kitchen gardens.' },
     { tone: 'earth', term: 'Kitchen-garden workshops', text: 'The number of agronomy (kitchen-garden) workshops held. Their attendees are counted with the other programs.' },
   ],
@@ -182,6 +182,6 @@ export const HOW_WE_COUNT = {
     'The figures are only as complete as the reports. If a school or mentor misses a week, that week is missing from the totals, so real activity can be higher than shown.',
     'Spreading a report across its dates estimates how the work fell day by day. Weekly and monthly totals are exact sums of the reports; daily figures are estimates.',
     'When a report is corrected in the sheet, the page updates within minutes, so past figures can shift slightly.',
-    'Questions about a number? The dashboard managers can trace every figure back to the report behind it.',
+    'Questions about a number? Kiwimbi can trace every figure back to the report behind it.',
   ],
 };

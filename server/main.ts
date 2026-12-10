@@ -1,23 +1,31 @@
 import { runPipeline } from '../shared/pipeline';
 import { toOpsPayload, toPublicPayload } from '../shared/payload';
 import type { CleanResult } from '../shared/types';
-import { authorize, type AuthResult, type DenyReason } from './access';
+import { authorize, signInUrl, storyAccess, type AuthResult, type DenyReason } from './access';
 import type { Config } from './config';
-import { assertMaintainer_, getHashKey_, loadConfig_, viewerEmail_ } from './gas';
+import { appUrl_, assertMaintainer_, getHashKey_, loadConfig_, viewerEmail_ } from './gas';
 import { readSheet_ } from './sheet';
 import { cacheGetString_, cachePutString_, cacheRead_, cacheWrite_ } from './store';
+
+/**
+ * Set at build time by npm run deploy: the link of the staff deployment (Kiwimbi accounts
+ * only), where "Staff sign in" leads when the story is public. Empty in other builds.
+ */
+declare const __STAFF_APP_URL__: string;
+const STAFF_APP_URL = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test(__STAFF_APP_URL__) ? __STAFF_APP_URL__ : '';
 
 // Public entry points. The build wraps each export below in a top-level function so
 // Apps Script can call it; everything else stays private inside the bundle and cannot
 // be reached through google.script.run.
 
-/** Web app entry. Serves the dashboard only to authorized viewers. */
+/** Web app entry. Serves the page to anyone who may read the story (see storyAccess). */
 export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
   const cfg = loadConfig_();
   const auth = authorize(viewerEmail_(), cfg);
-  logAccess_('open', auth);
-  if (!auth.ok) {
-    return HtmlService.createHtmlOutput(deniedPage_(auth.reason ?? 'no_identity', auth.email)).setTitle('Kiwimbi Impact');
+  const reader = storyAccess(auth, cfg);
+  logAccess_('open', reader);
+  if (!reader.ok) {
+    return HtmlService.createHtmlOutput(deniedPage_(auth.reason ?? 'no_identity', auth.email, staffSignIn_(cfg))).setTitle('Kiwimbi Impact');
   }
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('Kiwimbi Impact')
@@ -25,14 +33,23 @@ export function doGet(): GoogleAppsScript.HTML.HtmlOutput {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
-/** Dashboard data for any authorized viewer: no names, links or row numbers. */
+/**
+ * The numbers behind the page, for anyone who may read the story: no names, links or row
+ * numbers. Managers also get their extra figures. Anonymous readers get the link to sign in.
+ */
 export function getDashboardData(): string {
-  const { cfg, auth } = requireViewer_();
-  const clean = loadClean_(cfg);
-  return JSON.stringify(toPublicPayload(clean, { email: auth.email, isManager: auth.role === 'manager' }, today_(cfg)));
+  const cfg = loadConfig_();
+  const reader = storyAccess(authorize(viewerEmail_(), cfg), cfg);
+  if (!reader.ok) {
+    logAccess_('denied_data', reader);
+    throw new Error('You do not have access to this dashboard.');
+  }
+  const signIn = reader.role === 'public' ? staffSignIn_(cfg) : '';
+  const viewer = { email: reader.email, isManager: reader.role === 'manager', ...(signIn ? { signInUrl: signIn } : {}) };
+  return JSON.stringify(toPublicPayload(loadClean_(cfg), viewer, today_(cfg)));
 }
 
-/** Data health detail, including reporter names. Managers only. */
+/** Data health detail, including reporter names. For the dashboard's users only (see Role). */
 export function getOpsData(): string {
   const { cfg, auth } = requireViewer_();
   if (auth.role !== 'manager') throw new Error('The Data health page is for dashboard managers.');
@@ -85,6 +102,7 @@ export function checkSetup(): string {
   ok(!!cfg.sheetId, `SHEET_ID ${cfg.sheetId ? 'is set' : 'is missing'}`);
   ok(!!cfg.allowedDomain || cfg.allowedEmails.length > 0, `Access: ${cfg.allowedDomain ? `domain @${cfg.allowedDomain}` : 'no domain'}; ${cfg.allowedEmails.length} listed viewer(s); ${cfg.managerEmails.length} manager(s)`);
   ok(cfg.managerEmails.length > 0, 'MANAGER_EMAILS lists at least one manager');
+  lines.push(`INFO Dashboard, with Data health and names: ${cfg.dashboardAccess === 'domain' ? 'everyone allowed to sign in (DASHBOARD_ACCESS is domain)' : 'MANAGER_EMAILS only'}; story: ${cfg.publicStory ? 'public (PUBLIC_STORY is yes)' : 'signed-in viewers only'}`);
   getHashKey_();
   lines.push('OK   NAME_HASH_KEY present');
   if (cfg.sheetId) {
@@ -109,6 +127,12 @@ export function checkSetup(): string {
 }
 
 // ---------------------------------------------------------------- private
+
+/** Where "Sign in" leads: the staff deployment when this build knows it, else this deployment. */
+function staffSignIn_(cfg: Config): string {
+  const target = STAFF_APP_URL || appUrl_();
+  return target ? signInUrl(target, cfg.allowedDomain ?? '') : '';
+}
 
 function requireViewer_(): { cfg: Config; auth: AuthResult } {
   const cfg = loadConfig_();
@@ -167,11 +191,18 @@ function logAccess_(event: string, auth: AuthResult) {
 
 const esc_ = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-function deniedPage_(reason: DenyReason, email: string): string {
+function deniedPage_(reason: DenyReason, email: string, signIn: string): string {
   const who = email ? `You're signed in as <strong>${esc_(email)}</strong>.` : '';
+  const canSwitch = !!signIn && (reason === 'no_identity' || reason === 'wrong_domain');
+  // target="_top": the page sits in Google's frame, and sign-in must take the whole tab.
+  const button = canSwitch
+    ? `<p style="margin:24px 0 0"><a href="${esc_(signIn)}" target="_top" style="display:inline-block;padding:14px 22px;border-radius:8px;background:#a84830;color:#fff;font-size:17px;font-weight:600;text-decoration:none">Sign in with your Kiwimbi account</a></p>`
+    : '';
   const messages: Record<DenyReason, string> = {
-    no_identity: `We couldn't confirm which Google account you're using. Sign in with your Kiwimbi Google account and reload. If you use several Google accounts in this browser, open the link in a private window or a separate browser profile.`,
-    wrong_domain: `This dashboard is only available to Kiwimbi Google accounts. ${who}`,
+    no_identity: canSwitch
+      ? `We couldn't confirm which Google account you're using. Use the button below to sign in with your Kiwimbi Google account (your @kiwimbi.org address). You can stay signed in to your personal account too.`
+      : `We couldn't confirm which Google account you're using. Sign in with your Kiwimbi Google account and reload. If you use several Google accounts in this browser, open the link in a private window or a separate browser profile.`,
+    wrong_domain: `This dashboard is only available to Kiwimbi Google accounts. ${who}${canSwitch ? ' Use the button below to sign in with your Kiwimbi account.' : ''}`,
     not_on_list: `Your account isn't on this dashboard's access list yet. ${who} Ask a dashboard manager to add you.`,
     not_configured: `This dashboard hasn't finished setup: its access list is empty. ${who}`,
   };
@@ -179,6 +210,6 @@ function deniedPage_(reason: DenyReason, email: string): string {
 <body style="margin:0;font-family:'Open Sans',system-ui,-apple-system,'Segoe UI',sans-serif;background:#fbf8f1;color:#1c2420;display:grid;place-items:center;min-height:100vh">
 <main style="max-width:520px;margin:24px;padding:28px 0 0;border-top:4px solid #a84830">
 <h1 style="font-size:28px;line-height:1.1;margin:0 0 12px">No access to Kiwimbi Impact</h1>
-<p style="font-size:16px;line-height:1.6;color:#48534e;margin:0">${messages[reason]}</p>
+<p style="font-size:16px;line-height:1.6;color:#48534e;margin:0">${messages[reason]}</p>${button}
 </main></body></html>`;
 }

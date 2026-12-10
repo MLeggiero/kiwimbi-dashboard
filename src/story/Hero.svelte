@@ -1,12 +1,20 @@
 <script lang="ts">
-  import { MISSION, PHOTOS, SCHOOLS_SENTENCE } from '../content';
+  import { MISSION, PHOTOS } from '../content';
   import { fmtInt } from '../lib/format';
   import type { Story } from '../lib/story';
 
   let { story }: { story: Story } = $props();
   const p = $derived(story.period);
-  const meals = $derived(story.meals);
   const when = $derived(p.phrase === 'so far this year' ? 'This year' : `${p.phrase[0].toUpperCase()}${p.phrase.slice(1)}`);
+  // Learning leads the page: books and teaching. Lunches follow in their own chapter.
+  const figures = $derived(
+    [
+      { value: story.books.total, label: 'books borrowed' },
+      { value: story.hours.total, label: 'teaching contact hours' },
+    ].filter((f): f is { value: number; label: string } => f.value !== null),
+  );
+  const booksADay = $derived(story.books.total !== null && story.books.perSchoolDay ? Math.round(story.books.perSchoolDay) : null);
+  const hoursAWeek = $derived(story.hours.total !== null && story.hoursPerWeek ? Math.round(story.hoursPerWeek) : null);
   const photo = PHOTOS.hero;
   let failed = $state(false);
 </script>
@@ -20,16 +28,22 @@
   </div>
   <div class="wrap">
     <div class="panel">
-      {#if meals.total !== null}
-        <p class="kicker">School lunches · {p.label}</p>
-        <h1 id="hero-title" class="display"><span class="big num">{fmtInt(meals.total)}</span> lunches served</h1>
-        <p class="lede">
-          {when}, at {SCHOOLS_SENTENCE}{#if meals.perSchoolDay}: about <strong>{fmtInt(meals.perSchoolDay)}</strong> a school day{/if}.
-        </p>
+      {#if figures.length}
+        <p class="kicker">Reading and teaching · {p.label}</p>
+        <h1 id="hero-title" class="display" class:pair={figures.length > 1}>
+          {#each figures as f (f.label)}
+            <span class="fig"><span class="big num">{fmtInt(f.value)}</span> {f.label}</span>
+          {/each}
+        </h1>
+        {#if booksADay || hoursAWeek}
+          <p class="lede">
+            {when}: about {#if booksADay}<strong>{fmtInt(booksADay)}</strong> books a school day{/if}{booksADay && hoursAWeek ? ', and ' : ''}{#if hoursAWeek}<strong>{fmtInt(hoursAWeek)}</strong> teaching contact hours in a typical school week{/if}.
+          </p>
+        {/if}
       {:else}
         <p class="kicker">Kiwimbi · {p.label}</p>
         <h1 id="hero-title" class="display">Opportunity through education</h1>
-        <p class="lede">No lunches reported {p.phrase}. Kiwimbi works in {MISSION.region}.</p>
+        <p class="lede">No books or teaching hours reported {p.phrase}. Kiwimbi works in {MISSION.region}.</p>
       {/if}
     </div>
   </div>
@@ -79,12 +93,27 @@
     font-size: clamp(34px, 4.6vw, 58px);
     text-wrap: balance;
   }
+  .fig {
+    display: block;
+  }
+  .pair {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px clamp(28px, 4vw, 48px);
+    font-size: clamp(26px, 2.9vw, 36px);
+  }
+  .pair .fig {
+    flex: 1 1 240px;
+  }
   .big {
     display: block;
     color: var(--sun);
     font-size: clamp(72px, 11vw, 140px);
     line-height: 0.9;
     letter-spacing: -0.03em;
+  }
+  .pair .big {
+    font-size: clamp(64px, 8vw, 104px);
   }
   .lede {
     margin: 18px 0 0;

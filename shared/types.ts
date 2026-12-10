@@ -156,21 +156,31 @@ export interface MentorCounts {
 /** A reported value as browsers see it: no reporter id, no row number. */
 export type PublicFact = Omit<Fact, 'r'>;
 
-/** What every allowed viewer's browser receives: no names, no per-person ids, no links, no row numbers. */
+/**
+ * What every reader's browser receives (including anonymous readers when the story is
+ * public): no names, no per-person ids, no links, no row numbers.
+ */
 export interface PublicPayload {
   version: 1;
   generatedAt: string;
   today: ISODate;
   timezone: string;
   latestSubmission: ISODate | null;
-  /** Manager-only metrics (staff and tailoring meals) are left out for other viewers. */
+  /** Manager-only metrics (staff and tailoring meals) are left out for story readers. */
   facts: PublicFact[];
+  /** Managers only (their charts); empty for story readers. */
   mentors: MentorCounts;
   terms: Term[];
+  /** Managers only (their charts); empty for story readers. */
   targets: Target[];
-  /** Report counts from the data checks. Managers only; null for everyone else. */
+  /** Report counts from the data checks, shown on Data health. Managers only; null for everyone else. */
   quality: { rows: number; used: number; excluded: number; flagged: number } | null;
-  viewer: { email: string; isManager: boolean };
+  /**
+   * email is '' for anonymous readers. isManager: the dashboard and all its data (MANAGER_EMAILS,
+   * or everyone signed in when DASHBOARD_ACCESS is domain). signInUrl, only for anonymous readers:
+   * Google's account chooser, then the staff deployment, where Kiwimbi accounts sign in.
+   */
+  viewer: { email: string; isManager: boolean; signInUrl?: string };
 }
 
 /** Extra detail for managers only (the Data health page). */

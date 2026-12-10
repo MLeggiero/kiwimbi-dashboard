@@ -20,7 +20,7 @@
   const parts = $derived(story.schools.map((s, i) => ({ label: s.label, value: s.value, color: [theme.series[1], theme.series[3], theme.series[4]][i] })));
 </script>
 
-<Chapter id="lunches" n="01" kicker={MEALS.kicker} title={MEALS.title} tone="sun" photo={PHOTOS.lunch}>
+<Chapter id="lunches" n="03" kicker={MEALS.kicker} title={MEALS.title} tone="sun" photo={PHOTOS.lunch}>
   {#snippet intro()}
     <p class="body">{MEALS.body}</p>
   {/snippet}

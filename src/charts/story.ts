@@ -47,10 +47,12 @@ const categoryAxis = (theme: ChartTheme, buckets: Bucket[], labels: string[]) =>
   { type: 'category', data: buckets.map((b) => String(b.start)), show: false },
 ];
 
-const quietValueAxis = (theme: ChartTheme) => [
+/** The value axis, with its name written up the side when given ("Attendances"). */
+const quietValueAxis = (theme: ChartTheme, name?: string) => [
   {
     type: 'value',
     splitNumber: 3,
+    ...(name ? { name, nameLocation: 'middle', nameRotate: 90, nameGap: 8, nameTextStyle: { color: theme.ink2, fontSize: 12, fontWeight: 600 } } : {}),
     axisLabel: { color: theme.ink3, fontSize: 11, formatter: (v: number) => fmtCompact(v) },
     splitLine: { lineStyle: { color: theme.grid } },
     axisLine: { show: false },
@@ -68,6 +70,8 @@ export interface ColumnsInput {
   unit: string;
   /** Write the average week (or month) on the chart. Small charts leave it out. */
   average?: boolean;
+  /** Name for the value axis, written up its side. */
+  yName?: string;
 }
 
 /**
@@ -75,7 +79,7 @@ export interface ColumnsInput {
  * with the average written on the chart. Weeks without reports are simply left empty.
  * Hovering a week darkens its bars and shows the figures for that week.
  */
-export function buildColumns({ ds, period, theme, series, unit, average = true }: ColumnsInput): StoryChart {
+export function buildColumns({ ds, period, theme, series, unit, average = true, yName }: ColumnsInput): StoryChart {
   const g = autoGranularity(period.from, period.to);
   const buckets = makeBuckets(period.from, period.to, g, ds.terms);
   const labels = monthLabels(buckets, g !== 'week');
@@ -141,7 +145,7 @@ export function buildColumns({ ds, period, theme, series, unit, average = true }
         },
       },
       xAxis: categoryAxis(theme, buckets, labels),
-      yAxis: quietValueAxis(theme),
+      yAxis: quietValueAxis(theme, yName),
       series: out,
     },
     summary: `${unit[0].toUpperCase()}${unit.slice(1)} per ${word}, ${period.phrase}${avg ? `; an average ${word} had about ${fmtInt(avg)}` : ''}.`,
