@@ -216,8 +216,8 @@ Local preview options: `?role=viewer` (as a signed-in non-manager), `?role=publi
 
 The story loads the Kiwimbi logo and most program photos from kiwimbi.org's public media library (no data
 is sent; the page sets `no-referrer`). If kiwimbi.org is unreachable, the page shows the name in type and
-keeps each photo's space. Photos Kiwimbi supplied that aren't on kiwimbi.org (computer lab, sports,
-tailoring) are small square crops in `src/assets/programs/`, bundled into the page, saved without camera
+keeps each photo's space. Photos Kiwimbi supplied that aren't on kiwimbi.org (art, computer lab,
+sports, tailoring) are small square crops in `src/assets/programs/`, bundled into the page, saved without camera
 or location data.
 The synthetic data lives in `dev/fake-sheet.ts` and is stripped from production builds (`npm run build` checks this).
 

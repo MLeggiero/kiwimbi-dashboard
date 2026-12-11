@@ -8,6 +8,7 @@
 import type { MetricId } from '../shared/types';
 // Program photos Kiwimbi supplied that aren't on kiwimbi.org: small square crops, bundled into
 // the page, with no camera or location data.
+import artPhoto from './assets/programs/art.jpg';
 import computerLabPhoto from './assets/programs/computer-lab.jpg';
 import sportsPhoto from './assets/programs/sports.jpg';
 import uniformsPhoto from './assets/programs/uniforms.jpg';
@@ -55,11 +56,7 @@ export const PHOTOS = {
   reading: slide(4, 'A boy in glasses reads a book', '30% 40%'),
   tailoring: slide(8, 'A tailoring student smiles while working at a sewing machine', '45% 40%'),
   carpentry: slide(6, 'A carpenter works at a bench in the Kiwimbi carpentry workshop', '50% 50%'),
-  art: {
-    src: `${UPLOADS}2020/11/art-lesson-IMG_5158-1200x800.jpg`,
-    srcset: `${UPLOADS}2020/11/art-lesson-IMG_5158-800x533.jpg 800w, ${UPLOADS}2020/11/art-lesson-IMG_5158-1200x800.jpg 1200w`,
-    alt: 'Students at benches during an art lesson in a courtyard with blue walls',
-  } satisfies Photo,
+  art: { src: artPhoto, alt: 'Two children smile and hold up their paintings' } satisfies Photo,
   garden: {
     src: `${UPLOADS}2023/06/kale-IMG_5450-1-1200x800.jpg`,
     srcset: `${UPLOADS}2023/06/kale-IMG_5450-1-800x533.jpg 800w, ${UPLOADS}2023/06/kale-IMG_5450-1-1200x800.jpg 1200w`,
