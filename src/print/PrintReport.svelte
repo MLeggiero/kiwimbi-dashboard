@@ -5,7 +5,7 @@
   // Like the story, it has no names and no report counts.
   import { MEAL_SCHOOLS, METRIC_BY_ID } from '../../shared/metrics';
   import { dayParts, fmtDay, fmtRange, monthName } from '../../shared/dates';
-  import { DATA_NOTICE, LIBRARY, LOGO, MEALS, MENTORING, MISSION, PHOTOS, PROGRAM_COPY, PROGRAMS, SCHOOLS_SENTENCE } from '../content';
+  import { DATA_NOTICE, HEADER, LIBRARY, LOGO, MEALS, MENTORING, MISSION, PHOTOS, PROGRAM_COPY, PROGRAMS, SCHOOLS_SENTENCE } from '../content';
   import { fmtInt, fmtOne } from '../lib/format';
   import { aggregate, autoGranularity, makeBuckets, type Bucket } from '../lib/series';
   import { mixHex } from '../charts/common';
@@ -82,7 +82,7 @@
   <header class="head">
     <img class="logo" src={LOGO.src} alt={LOGO.alt} referrerpolicy="no-referrer" />
     <div>
-      <p class="eyebrow">Kiwimbi Kenya programs · Impact report</p>
+      <p class="eyebrow">{HEADER.title} · {HEADER.byline}</p>
       <h1>{p.label}</h1>
       <p class="meta">{fmtRange(p.from, p.to)} · {MISSION.region} · Prepared {fmtDay(ds.today)} · {DATA_NOTICE.short}</p>
     </div>

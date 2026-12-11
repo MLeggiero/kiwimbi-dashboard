@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fmtDayShort, isoToDay } from '../../shared/dates';
-  import { SITE } from '../content';
+  import { HEADER, SITE } from '../content';
   import { fmtAgo } from '../lib/format';
   import type { PrintTarget } from '../lib/print';
   import { app } from '../lib/state.svelte';
@@ -27,8 +27,12 @@
       <Logo height={56} />
     </a>
     <div class="title">
-      <span class="name">{managers ? 'Managers’ view' : 'Our impact'}</span>
-      <span class="sub">{managers ? 'Kenya programs, every report' : 'Kenya programs, live from the field'}</span>
+      <span class="name">{managers ? 'Managers’ view' : HEADER.title}</span>
+      {#if managers}
+        <span class="sub">Kenya programs, every report</span>
+      {:else}
+        <span class="sr-only">: </span><span class="byline">{HEADER.byline}</span>
+      {/if}
     </div>
 
     <div class="right no-print">
@@ -104,6 +108,26 @@
     font-size: 12px;
     color: var(--ink-3);
   }
+  /* The thanks to donors under the story's name: Kiwimbi's serif, warm and quieter than the name. */
+  .byline {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.25;
+    color: var(--earth-deep);
+  }
+  .byline::before {
+    content: '';
+    flex: none;
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--sun);
+  }
   .right {
     display: flex;
     align-items: center;
@@ -134,6 +158,10 @@
     }
     .name {
       font-size: 19px;
+    }
+    .byline {
+      font-size: 14px;
+      margin-top: 2px;
     }
   }
 </style>

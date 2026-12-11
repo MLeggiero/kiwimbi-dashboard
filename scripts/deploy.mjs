@@ -82,8 +82,9 @@ const manifest = JSON.parse(readFileSync(resolve(root, 'server', 'appsscript.jso
 let uploadedAccess = '';
 function upload(access) {
   writeFileSync(manifestFile, `${JSON.stringify({ ...manifest, webapp: { ...manifest.webapp, access } }, null, 2)}\n`);
-  uploadedAccess = access;
   run('npx clasp push --force');
+  // Only once Google has it: a refused upload (an expired sign-in, say) leaves the editor copy as it was.
+  uploadedAccess = access;
 }
 
 try {

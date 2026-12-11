@@ -36,6 +36,12 @@ export const LOGO = {
 
 export const SITE = 'https://kiwimbi.org/';
 
+/** The story's header (and the printed report's): the page's name, and the thanks under it. */
+export const HEADER = {
+  title: 'Kiwimbi’s Impact',
+  byline: 'Made Possible by Our Donors',
+};
+
 export const PHOTOS = {
   hero: slide(7, 'Children sit among bookshelves with their hands raised', 'Hands up.', '50% 45%'),
   lunch: {
