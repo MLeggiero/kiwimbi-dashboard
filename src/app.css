@@ -642,15 +642,15 @@ input[type='date'].input {
 }
 
 /* Print. <html data-print="report"> prints only the impact report (src/print); "page" prints
-   the page on screen. Page numbers use CSS page margin boxes where the browser supports them,
-   with the one-line notice from DATA_NOTICE.short (src/content.ts) on every page. */
+   the page on screen. Page numbers use CSS page margin boxes where the browser supports them.
+   The notice about the figures (DATA_NOTICE in src/content.ts) closes the printed report. */
 .print-only {
   display: none;
 }
 @page {
   margin: 14mm 14mm 16mm;
   @bottom-center {
-    content: 'Kiwimbi · Unaudited figures, subject to correction · page ' counter(page) ' of ' counter(pages);
+    content: 'Kiwimbi · page ' counter(page) ' of ' counter(pages);
     font-family: 'Open Sans', Arial, sans-serif;
     font-size: 8pt;
     color: #5f6963;

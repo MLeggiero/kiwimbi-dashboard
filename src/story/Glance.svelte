@@ -1,9 +1,7 @@
 <script lang="ts">
-  import { DATA_NOTICE } from '../content';
   import { fmtAgo, fmtInt, fmtOne } from '../lib/format';
   import { app } from '../lib/state.svelte';
   import type { Story } from '../lib/story';
-  import { jumpTo } from './jump';
   import Stat from './Stat.svelte';
 
   let { story }: { story: Story } = $props();
@@ -26,10 +24,7 @@
   <div class="wrap">
     <div class="head">
       <h2 id="glance-title" class="display">{p.label}, at a glance</h2>
-      <p>
-        {#if app.fetchedAt && p.to >= ds.today - 1}Updated {fmtAgo(app.fetchedAt, app.now)} ·{/if}
-        <a href="#notice" onclick={(e) => jumpTo(e, 'notice')}>{DATA_NOTICE.short}</a>
-      </p>
+      {#if app.fetchedAt && p.to >= ds.today - 1}<p>Updated {fmtAgo(app.fetchedAt, app.now)}</p>{/if}
     </div>
     <div class="figures">
       <Stat value={value(story.visits.total)} label="library visits" text={visitsText} color="var(--water-deep)" rule="var(--water)" />
@@ -59,12 +54,6 @@
     margin: 0;
     font-size: 13px;
     color: var(--ink-3);
-  }
-  .head a {
-    color: inherit;
-    text-decoration: underline;
-    text-decoration-color: var(--rule);
-    text-underline-offset: 3px;
   }
   .figures {
     display: grid;

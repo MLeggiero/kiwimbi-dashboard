@@ -41,12 +41,6 @@
       {/each}
     </ul>
 
-    <div class="caveats">
-      <h3 class="sub">Good to know</h3>
-      <ul>
-        {#each HOW_WE_COUNT.caveats as c, i (i)}<li>{c}</li>{/each}
-      </ul>
-    </div>
   </div>
 </section>
 
@@ -176,35 +170,6 @@
     color: var(--ink-2);
   }
 
-  .caveats {
-    margin-top: clamp(32px, 4vw, 48px);
-  }
-  .caveats ul {
-    list-style: none;
-    margin: 4px 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px 40px;
-  }
-  .caveats li {
-    position: relative;
-    padding-left: 18px;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--ink-2);
-  }
-  .caveats li::before {
-    content: '';
-    position: absolute;
-    left: 2px;
-    top: 0.6em;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--teal);
-  }
-
   @media (max-width: 960px) {
     .method {
       grid-template-columns: 1fr;
@@ -214,8 +179,7 @@
     }
   }
   @media (max-width: 640px) {
-    .measures,
-    .caveats ul {
+    .measures {
       grid-template-columns: 1fr;
     }
     .steps li {

@@ -6,6 +6,11 @@
 // links to Kiwimbi's documents here.
 
 import type { MetricId } from '../shared/types';
+// Program photos Kiwimbi supplied that aren't on kiwimbi.org: small square crops, bundled into
+// the page, with no camera or location data.
+import computerLabPhoto from './assets/programs/computer-lab.jpg';
+import sportsPhoto from './assets/programs/sports.jpg';
+import uniformsPhoto from './assets/programs/uniforms.jpg';
 
 const UPLOADS = 'https://kiwimbi.org/wp-content/uploads/';
 
@@ -14,17 +19,15 @@ export interface Photo {
   /** Larger and smaller renditions for sharp images on every screen. */
   srcset?: string;
   alt: string;
-  caption: string;
   /** Where to keep the frame when a photo is cropped (CSS object-position). */
   focus?: string;
 }
 
 /** A wide slide from the kiwimbi.org home page, in the three sizes the site publishes. */
-const slide = (n: number, alt: string, caption: string, focus?: string): Photo => ({
+const slide = (n: number, alt: string, focus?: string): Photo => ({
   src: `${UPLOADS}2024/02/Slide-${n}-1200x480.jpg`,
   srcset: `${UPLOADS}2024/02/Slide-${n}-800x320.jpg 800w, ${UPLOADS}2024/02/Slide-${n}-1200x480.jpg 1200w, ${UPLOADS}2024/02/Slide-${n}.jpg 2500w`,
   alt,
-  caption,
   focus,
 });
 
@@ -43,29 +46,29 @@ export const HEADER = {
 };
 
 export const PHOTOS = {
-  hero: slide(7, 'Children sit among bookshelves with their hands raised', 'Hands up.', '50% 45%'),
+  hero: slide(7, 'Children sit among bookshelves with their hands raised', '50% 45%'),
   lunch: {
     src: `${UPLOADS}2019/01/2d331901-e0be-42bc-b142-76732148a394.jpg`,
     alt: 'Students in school uniforms eat lunch together in the shade of a tree',
-    caption: 'Lunch in the shade.',
   } satisfies Photo,
-  mentoring: slide(2, 'A mentor leans over a table to help a small group of boys with their work', 'A mentor with a small group.', '40% 45%'),
-  reading: slide(4, 'A boy in glasses reads a book', 'Reading time.', '30% 40%'),
-  tailoring: slide(8, 'A tailoring student smiles while working at a sewing machine', 'Tailoring class.', '45% 40%'),
-  carpentry: slide(6, 'A carpenter works at a bench in the Kiwimbi carpentry workshop', 'The carpentry workshop.', '50% 50%'),
+  mentoring: slide(2, 'A mentor leans over a table to help a small group of boys with their work', '40% 45%'),
+  reading: slide(4, 'A boy in glasses reads a book', '30% 40%'),
+  tailoring: slide(8, 'A tailoring student smiles while working at a sewing machine', '45% 40%'),
+  carpentry: slide(6, 'A carpenter works at a bench in the Kiwimbi carpentry workshop', '50% 50%'),
   art: {
     src: `${UPLOADS}2020/11/art-lesson-IMG_5158-1200x800.jpg`,
     srcset: `${UPLOADS}2020/11/art-lesson-IMG_5158-800x533.jpg 800w, ${UPLOADS}2020/11/art-lesson-IMG_5158-1200x800.jpg 1200w`,
     alt: 'Students at benches during an art lesson in a courtyard with blue walls',
-    caption: 'An art lesson.',
   } satisfies Photo,
   garden: {
     src: `${UPLOADS}2023/06/kale-IMG_5450-1-1200x800.jpg`,
     srcset: `${UPLOADS}2023/06/kale-IMG_5450-1-800x533.jpg 800w, ${UPLOADS}2023/06/kale-IMG_5450-1-1200x800.jpg 1200w`,
     alt: 'Rows of young kale plants growing in red soil',
-    caption: 'A kitchen garden.',
   } satisfies Photo,
-  camp: slide(1, 'Children read and write on the ground in the shade outside a blue building', 'Learning outdoors.', '50% 55%'),
+  camp: slide(1, 'Children read and write on the ground in the shade outside a blue building', '50% 55%'),
+  computerLab: { src: computerLabPhoto, alt: 'Students work at laptops in the Kiwimbi digital skills room' } satisfies Photo,
+  sports: { src: sportsPhoto, alt: 'A student in a red kit swings a bat at a ball while others watch' } satisfies Photo,
+  uniforms: { src: uniformsPhoto, alt: 'Two women smile behind a stack of blue school uniforms' } satisfies Photo,
 };
 
 export const MISSION = {
@@ -81,8 +84,6 @@ export const SCHOOLS_SENTENCE = 'Amagoro, Kidek and Ikapolok primary schools';
  */
 export const DATA_NOTICE = {
   title: 'Notice about these figures',
-  /** One line where the numbers appear, and on every printed page. */
-  short: 'Unaudited figures, subject to correction.',
   paragraphs: [
     'Kiwimbi International provides these figures for general information and reference only. They are compiled from program reports by Kiwimbi staff and mentors in Kenya, are unaudited and not independently verified, and may be incomplete, estimated or provisional.',
     'Kiwimbi International may correct, revise or withdraw any figure at any time without notice. A printed, saved or shared copy shows the figures on the date it was prepared, and Kiwimbi’s most recent figures replace it.',
@@ -124,13 +125,13 @@ export interface ProgramCopy {
 }
 
 export const PROGRAM_COPY: ProgramCopy[] = [
-  { metric: 'tailoring', name: 'Tailoring', text: 'Sewing and mending toward Kenya’s national practical exam.' },
+  { metric: 'tailoring', name: 'Tailoring', text: 'Sewing and mending toward Kenya’s national practical exam.', photo: PHOTOS.uniforms },
   { metric: 'carpentry', name: 'Carpentry', text: 'Chairs for the Library, repairs for local schools.', photo: PHOTOS.carpentry },
   { metric: 'art', name: 'Art', text: 'Painting, pottery and Teso weaving, beading and dance.', photo: PHOTOS.art },
   { metric: 'agronomy_attendees', name: 'Kitchen gardens', text: 'Indigenous vegetables and drought-resistant crops.', photo: PHOTOS.garden },
   { metric: 'holiday_camp', name: 'Holiday camps', text: 'Learning at the Library while school is out.', photo: PHOTOS.camp },
-  { metric: 'computer_lab', name: 'Computer lab', text: 'Hands-on computer and STEM learning.' },
-  { metric: 'sports', name: 'Sports', text: 'Organized sport and play.' },
+  { metric: 'computer_lab', name: 'Computer lab', text: 'Hands-on computer and STEM learning.', photo: PHOTOS.computerLab },
+  { metric: 'sports', name: 'Sports', text: 'Organized sport and play.', photo: PHOTOS.sports },
 ];
 
 /**
@@ -139,7 +140,7 @@ export const PROGRAM_COPY: ProgramCopy[] = [
  */
 export const HOW_WE_COUNT = {
   intro:
-    'Every number on this page comes from reports that Kiwimbi staff and mentors in Kenya send through the Kiwimbi Kenya data form (a Google Form). Nothing is typed into this page by hand. Here is what happens between a report and the figures you see.',
+    'Every number on this page comes from reports that Kiwimbi staff and mentors in Kenya send through the Kiwimbi Kenya data form. Here is what happens between a report and the figures you see.',
   steps: [
     {
       title: 'Someone in Kenya sends a report',
@@ -147,7 +148,7 @@ export const HOW_WE_COUNT = {
     },
     {
       title: 'The number is placed on the days it happened',
-      text: 'Figures follow the dates the activity took place, not the day the form was sent. A report is spread evenly across the days it covers: school days for school programs (the library, mentoring, meals, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, kitchen gardens). A report covering three weeks shows as three steady weeks, not one spike.',
+      text: 'Figures follow the dates the activity took place. A report is spread evenly across the days it covers: school days for school programs (the library, mentoring, meals, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, kitchen gardens).',
     },
     {
       title: 'Days are added up',
@@ -155,11 +156,11 @@ export const HOW_WE_COUNT = {
     },
     {
       title: 'Only the current round of reporting',
-      text: 'The page starts on the day the current round of reporting began: the timeline goes back no further. Reports from before then are not counted, and a report that runs across that day only counts its share from that day on.',
+      text: 'The page starts on the day the current round of reporting began. Reports from before then are not counted, and a report that runs across that day only counts its share from that day on.',
     },
     {
       title: 'The page stays up to date',
-      text: 'The page reads the latest reports every few minutes, so a new report usually appears within about ten minutes. Reports often arrive a few days after the week they describe, so the last two weeks are drawn paler and may still go up.',
+      text: 'The database is updated every few minutes, and reports are mostly submitted on Fridays for programs taking place that week. The last two weeks are shown lighter as there might be slight revisions on recent reports.',
     },
   ],
   reading: [
@@ -183,11 +184,5 @@ export const HOW_WE_COUNT = {
     { tone: 'sun', term: 'Lunches (school meals)', text: `Meals served to pupils at ${SCHOOLS_SENTENCE}, reported for each school. Meals for staff and tailoring students are recorded separately and are not part of this count.` },
     { tone: 'teal', term: 'Attendances (skills programs)', text: 'One student at one session. If 20 students come to art every week for 4 weeks, that is 80 attendances. Used for sports, art, tailoring, carpentry, the computer lab, holiday camps and kitchen gardens.' },
     { tone: 'earth', term: 'Kitchen-garden workshops', text: 'The number of agronomy (kitchen-garden) workshops held. Their attendees are counted with the other programs.' },
-  ],
-  caveats: [
-    'The figures are only as complete as the reports. If a school or mentor misses a week, that week is missing from the totals, so real activity can be higher than shown.',
-    'Spreading a report across its dates estimates how the work fell day by day. Weekly and monthly totals are exact sums of the reports; daily figures are estimates.',
-    'When a report is corrected in the sheet, the page updates within minutes, so past figures can shift slightly.',
-    'Questions about a number? Kiwimbi can trace every figure back to the report behind it.',
   ],
 };

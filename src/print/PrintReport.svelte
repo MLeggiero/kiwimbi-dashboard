@@ -84,7 +84,7 @@
     <div>
       <p class="eyebrow">{HEADER.title} · {HEADER.byline}</p>
       <h1>{p.label}</h1>
-      <p class="meta">{fmtRange(p.from, p.to)} · {MISSION.region} · Prepared {fmtDay(ds.today)} · {DATA_NOTICE.short}</p>
+      <p class="meta">{fmtRange(p.from, p.to)} · {MISSION.region} · Prepared {fmtDay(ds.today)}</p>
     </div>
   </header>
 

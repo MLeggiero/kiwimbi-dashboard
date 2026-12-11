@@ -178,11 +178,11 @@ browser's own Print command (Ctrl+P / Cmd+P) gives the same report. The charts a
 in fixed print colors, so they stay sharp and print in color whatever the browser's settings or theme.
 On the dashboard, the printer icon prints the page on screen instead. The report is in `src/print/`.
 
-**Notice about these figures.** The story (at the foot of the page, linked from the headline numbers)
-and every printed report carry a notice: the figures are unaudited, for reference only, may be corrected
-at any time, and are not a legal or financial statement. Each printed page also says "Unaudited figures,
-subject to correction". The wording is `DATA_NOTICE` in `src/content.ts` (the per-page line is also in
-`src/app.css`); have it reviewed before relying on it.
+**Notice about these figures.** The story (at the foot of the page) and every printed report (at the end)
+carry a notice: the figures are unaudited, for reference only, may be corrected at any time, and are not a
+legal or financial statement. It stands on its own: there is no shorter "unaudited" tag elsewhere on the page
+or on each printed page (those show only "Kiwimbi · page N of M"). The wording is `DATA_NOTICE` in
+`src/content.ts`; have it reviewed before relying on it.
 
 ## How the numbers are made
 
@@ -214,9 +214,11 @@ npm run verify   # guard + check + test + build: run before pushing
 
 Local preview options: `?role=viewer` (as a signed-in non-manager), `?role=public` (as an anonymous reader of the public story), `?view=story` (the story, as a manager), `?start=YYYY-MM-DD` (preview a `DATA_START`), `?fail=1` (error state).
 
-The story loads the Kiwimbi logo and program photos from kiwimbi.org's public media library (no data is
-sent; the page sets `no-referrer`). If kiwimbi.org is unreachable, the page shows the name in type and
-keeps each photo's space.
+The story loads the Kiwimbi logo and most program photos from kiwimbi.org's public media library (no data
+is sent; the page sets `no-referrer`). If kiwimbi.org is unreachable, the page shows the name in type and
+keeps each photo's space. Photos Kiwimbi supplied that aren't on kiwimbi.org (computer lab, sports,
+tailoring) are small square crops in `src/assets/programs/`, bundled into the page, saved without camera
+or location data.
 The synthetic data lives in `dev/fake-sheet.ts` and is stripped from production builds (`npm run build` checks this).
 
 ```

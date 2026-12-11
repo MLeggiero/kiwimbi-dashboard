@@ -24,7 +24,6 @@
     {#if !failed}
       <img src={photo.src} srcset={photo.srcset} sizes="100vw" alt={photo.alt} style:object-position={photo.focus} fetchpriority="high" referrerpolicy="no-referrer" onerror={() => (failed = true)} />
     {/if}
-    <p class="credit">{photo.caption} Photo © Kiwimbi</p>
   </div>
   <div class="wrap">
     <div class="panel">
@@ -65,17 +64,6 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-  }
-  .credit {
-    position: absolute;
-    right: 12px;
-    bottom: 8px;
-    margin: 0;
-    padding: 2px 8px;
-    font-size: 12px;
-    color: #fff;
-    background: rgba(0, 0, 0, 0.45);
-    border-radius: 2px;
   }
   .panel {
     position: relative;
@@ -133,9 +121,6 @@
       margin-top: -56px;
       margin-left: calc(var(--gutter) * -1);
       margin-right: calc(var(--gutter) * -1);
-    }
-    .credit {
-      bottom: 64px;
     }
   }
 </style>
