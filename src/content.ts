@@ -1,7 +1,8 @@
 // Words and photos for the impact story. Edit here: the page reads everything from this file.
 //
-// Sources: kiwimbi.org (What We Do, Food for Thought, the home page), rewritten to be short
-// and current. Claims about the old KCPE exam are left out (Kenya has since replaced it).
+// Sources: kiwimbi.org (What We Do, Food for Thought, the home page and its program notes, the
+// 2024 annual report), rewritten to be short and current. Claims about the old KCPE exam are
+// left out (Kenya has since replaced it).
 // This file is public copy only: never put program data, names of staff or children, or
 // links to Kiwimbi's documents here.
 
@@ -108,10 +109,19 @@ export const MENTORING = {
   body: 'A class can reach 80 children for one teacher. Kiwimbi mentors split it into small groups and teach reading and math at each group’s level (Teaching at the Right Level).',
 };
 
+/** From the kiwimbi.org program notes (Agronomy & Agroforestry, Promoting Organic Farming). */
+export const AGRONOMY = {
+  kicker: 'Agronomy & Agroforestry',
+  title: 'Traditional crops for a changing climate',
+  body: 'Families in Amagoro learn organic farming and agroforestry, growing nutritious indigenous vegetables and drought-resistant crops like millet and sorghum. Workshops and visits to their homes and farms help them adapt to a changing climate and keep food on the table.',
+  workshops: 'Training in organic farming and kitchen gardens, counted for the year.',
+  seed: 'Participants bring seed back at the end of the harvest season.',
+};
+
 export const PROGRAMS = {
-  kicker: 'Skills, arts and the land',
+  kicker: 'Skills, arts and sport',
   title: 'Room to make, play and grow',
-  body: 'Trades, art, sport, computers, holiday camps and kitchen gardens.',
+  body: 'Trades, art, sport, computers and holiday camps.',
 };
 
 export interface ProgramCopy {
@@ -125,7 +135,6 @@ export const PROGRAM_COPY: ProgramCopy[] = [
   { metric: 'tailoring', name: 'Tailoring', text: 'Sewing and mending toward Kenya’s national practical exam.', photo: PHOTOS.uniforms },
   { metric: 'carpentry', name: 'Carpentry', text: 'Chairs for the Library, repairs for local schools.', photo: PHOTOS.carpentry },
   { metric: 'art', name: 'Art', text: 'Painting, pottery and Teso weaving, beading and dance.', photo: PHOTOS.art },
-  { metric: 'agronomy_attendees', name: 'Kitchen gardens', text: 'Indigenous vegetables and drought-resistant crops.', photo: PHOTOS.garden },
   { metric: 'holiday_camp', name: 'Holiday camps', text: 'Learning at the Library while school is out.', photo: PHOTOS.camp },
   { metric: 'computer_lab', name: 'Computer lab', text: 'Hands-on computer and STEM learning.', photo: PHOTOS.computerLab },
   { metric: 'sports', name: 'Sports', text: 'Organized sport and play.', photo: PHOTOS.sports },
@@ -145,11 +154,11 @@ export const HOW_WE_COUNT = {
     },
     {
       title: 'The number is placed on the days it happened',
-      text: 'Figures follow the dates the activity took place. A report is spread evenly across the days it covers: school days for school programs (the library, mentoring, meals, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, kitchen gardens).',
+      text: 'Figures follow the dates the activity took place. A report is spread evenly across the days it covers: school days for school programs (the library, mentoring, meals, the computer lab) and every day for programs that also run at weekends or during breaks (sports, art, tailoring, carpentry, holiday camps, agronomy).',
     },
     {
       title: 'Days are added up',
-      text: 'Weekly and monthly figures, running totals and the totals for any dates you pick on the timeline are all sums of those days.',
+      text: 'Weekly and monthly figures, running totals and the totals for any dates you pick on the timeline are all sums of those days. Agronomy is counted by the year instead (see below).',
     },
     {
       title: 'Only the current round of reporting',
@@ -179,7 +188,8 @@ export const HOW_WE_COUNT = {
     { tone: 'coral', term: 'Books borrowed', text: 'Books checked out at the Library, its satellite libraries and outreach schools, reported by location from October 22, 2026. “One book for every 2 visits” compares books borrowed at the Library with its visits over the same dates.' },
     { tone: 'leaf', term: 'Teaching contact hours', text: 'Time Kiwimbi mentors spend teaching or mentoring students, in classrooms and in mentoring sessions, counted once however many students are there. Weeks reported as lesson counts are estimated at 40 minutes a lesson.' },
     { tone: 'sun', term: 'Lunches (school meals)', text: `Meals served to pupils at ${SCHOOLS_SENTENCE}, reported for each school. Meals for staff and tailoring students are recorded separately and are not part of this count.` },
-    { tone: 'teal', term: 'Attendances (skills programs)', text: 'One student at one session. If 20 students come to art every week for 4 weeks, that is 80 attendances. Used for sports, art, tailoring, carpentry, the computer lab, holiday camps and kitchen gardens.' },
-    { tone: 'earth', term: 'Kitchen-garden workshops', text: 'The number of agronomy (kitchen-garden) workshops held. Their attendees are counted with the other programs.' },
+    { tone: 'earth', term: 'Agronomy participants', text: 'How many people are in the agronomy program, counted once a year. The count is never added up, so each person counts once.' },
+    { tone: 'earth', term: 'Workshops and seed returned', text: 'Both are counted for the year so far, whatever dates you pick on the timeline: workshops held, and the kilograms of seed participants bring back at the end of the harvest season.' },
+    { tone: 'teal', term: 'Attendances (skills programs)', text: 'One student at one session. If 20 students come to art every week for 4 weeks, that is 80 attendances. Used for sports, art, tailoring, carpentry, the computer lab and holiday camps.' },
   ],
 };

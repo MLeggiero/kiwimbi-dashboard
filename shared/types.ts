@@ -17,16 +17,23 @@ export type MetricId =
   | 'carpentry'
   | 'computer_lab'
   | 'holiday_camp'
-  | 'agronomy_attendees'
-  | 'agronomy_workshops';
+  | 'agronomy_participants'
+  | 'agronomy_workshops'
+  | 'agronomy_seeds'
+  | 'agronomy_visits';
 
-export type ProgramId = 'meals' | 'library' | 'mentorship' | 'programs';
+export type ProgramId = 'meals' | 'library' | 'mentorship' | 'agronomy' | 'programs';
 
 /** Which days a report's value is spread across: school days only, or every day. */
 export type ActiveDays = 'weekdays' | 'all';
 
-/** 'flow' values add up naturally (meals, visits, classes); 'attendance' values are headcounts summed over time. */
-export type MetricKind = 'flow' | 'attendance';
+/**
+ * 'flow' values add up naturally (meals, visits, classes); 'attendance' values are headcounts
+ * summed over time; 'level' values say how many people are in a program over a report's dates
+ * (agronomy participants, counted once a year). Levels are never added up: a period shows the
+ * most reported.
+ */
+export type MetricKind = 'flow' | 'attendance' | 'level';
 
 export interface MetricDef {
   id: MetricId;
@@ -41,6 +48,11 @@ export interface MetricDef {
   defaultSpanDays: number;
   /** Overlap checks: 'site' = any two reports overlap; 'reporter' = only the same person's reports. */
   scope: 'site' | 'reporter';
+  /**
+   * Reported as separate events or once a season (agronomy workshops, seed returned): days
+   * without a report aren't gaps, and changes read better as counts than as percentages.
+   */
+  sparse?: true;
 }
 
 /** Where books were checked out (from the split on 2026-10-22). No location = not split (earlier reports). */

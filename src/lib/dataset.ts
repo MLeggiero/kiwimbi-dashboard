@@ -1,4 +1,4 @@
-import { MANAGER_ONLY_METRICS, METRICS, METRIC_BY_ID, STREAMS, TEACHING_LEVELS, TEACHING_METRICS } from '../../shared/metrics';
+import { LEVEL_METRICS, MANAGER_ONLY_METRICS, METRICS, METRIC_BY_ID, STREAMS, TEACHING_LEVELS, TEACHING_METRICS } from '../../shared/metrics';
 import { isoToDay, startOfYear, weekdayIndex } from '../../shared/dates';
 import type { ActiveDays, BookLocation, MetricId, PublicFact, PublicPayload, TeachingLevel } from '../../shared/types';
 
@@ -78,6 +78,23 @@ export function spreadFact(f: PublicFact, series: DailySeries, origin: number, m
   }
 }
 
+/**
+ * A headcount (a 'level' metric) holds on every day its report covers: each of those days
+ * gets the whole count, never a share. Where reports overlap, the larger count stands.
+ */
+export function holdFact(f: PublicFact, series: DailySeries, origin: number): void {
+  const ed = isoToDay(f.e);
+  for (let d = isoToDay(f.s); d <= ed; d++) {
+    const i = d - origin;
+    if (i < 0 || i >= series.values.length) continue;
+    series.covered[i] = 1;
+    if (f.v > series.values[i]) series.values[i] = f.v;
+  }
+}
+
+/** Headcounts (agronomy participants): a period shows the most reported, never a sum. */
+export const isLevelKey = (k: SeriesKey) => LEVEL_METRICS.has(baseMetric(k));
+
 export function buildDataset(payload: PublicPayload): Dataset {
   const today = isoToDay(payload.today);
   let first = today;
@@ -107,7 +124,8 @@ export function buildDataset(payload: PublicPayload): Dataset {
   for (const f of payload.facts) {
     const def = METRIC_BY_ID[f.m];
     if (!def) continue;
-    spreadFact(f, daily[f.m], origin, def.activeDays);
+    if (def.kind === 'level') holdFact(f, daily[f.m], origin);
+    else spreadFact(f, daily[f.m], origin, def.activeDays);
     for (const k of factKeys(f)) {
       const s = (daily[k] ??= { values: new Float64Array(length), covered: new Uint8Array(length) });
       spreadFact(f, s, origin, def.activeDays);
@@ -115,7 +133,8 @@ export function buildDataset(payload: PublicPayload): Dataset {
     }
     if (f.sch && f.site && f.lvl) schools.set(f.sch, { label: f.sch, site: f.site, level: f.lvl });
     facts[f.m].push(f);
-    lastActivity[f.m] = Math.max(lastActivity[f.m] ?? -Infinity, isoToDay(f.e));
+    // A yearly headcount can run to the end of the year: activity counts up to today.
+    lastActivity[f.m] = Math.max(lastActivity[f.m] ?? -Infinity, Math.min(isoToDay(f.e), today));
     lastSubmitted[f.m] = Math.max(lastSubmitted[f.m] ?? -Infinity, isoToDay(f.t));
   }
   return {

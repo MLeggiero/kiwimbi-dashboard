@@ -5,7 +5,8 @@
   // Like the story, it has no names and no report counts.
   import { MEAL_SCHOOLS, METRIC_BY_ID } from '../../shared/metrics';
   import { dayParts, fmtDay, fmtRange, monthName } from '../../shared/dates';
-  import { DATA_NOTICE, HEADER, LIBRARY, LOGO, MEALS, MENTORING, MISSION, PHOTOS, PROGRAM_COPY, PROGRAMS, SCHOOLS_SENTENCE } from '../content';
+  import SeedPile from '../components/SeedPile.svelte';
+  import { AGRONOMY, DATA_NOTICE, HEADER, LIBRARY, LOGO, MEALS, MENTORING, MISSION, PHOTOS, PROGRAM_COPY, PROGRAMS, SCHOOLS_SENTENCE } from '../content';
   import { fmtInt, fmtOne } from '../lib/format';
   import { aggregate, autoGranularity, makeBuckets, type Bucket } from '../lib/series';
   import { mixHex } from '../charts/common';
@@ -16,7 +17,7 @@
   import PrintBars from './PrintBars.svelte';
   import PrintHBars from './PrintHBars.svelte';
 
-  const C = { lunch: '#a84830', school: ['#a84830', '#be8b25', '#09a0a0'], water: '#0a6a93', leaf: '#4a7314', teal: '#08706f', coral: '#b1302e' };
+  const C = { lunch: '#a84830', school: ['#a84830', '#be8b25', '#09a0a0'], water: '#0a6a93', leaf: '#4a7314', teal: '#08706f', coral: '#b1302e', earth: '#8f3a24' };
 
   const ds = $derived(app.data!);
   const story = $derived(buildStory(ds, app.activePreset, app.range[0], app.range[1]));
@@ -76,6 +77,10 @@
   const estimatedWeekly = $derived(values([EST_CLASSROOM]));
   const mentorshipWeekly = $derived(values(['contact_mentorship']));
   const estColor = mixHex(C.leaf, '#ffffff', 0.55);
+  const ag = $derived(story.agronomy);
+  const agSeeds = $derived(ag.seeds && ag.seeds.kg > 0 ? ag.seeds : null);
+  const agWorkshops = $derived(ag.workshops && ag.workshops.value > 0 ? ag.workshops : null);
+  const cap = (s: string) => `${s[0].toUpperCase()}${s.slice(1)}`;
 </script>
 
 <article class="print-report" aria-label="Printable impact report">
@@ -155,12 +160,48 @@
     </section>
   {/if}
 
+  {#if ag.participants || agWorkshops || agSeeds}
+    <section>
+      <h2><span class="dot" style:background={C.earth}></span>{AGRONOMY.title}</h2>
+      <p>{AGRONOMY.body}</p>
+      <div class="ag">
+        <div class="ag-nums">
+          {#if ag.participants}
+            <div class="num" style:border-top-color={C.earth}>
+              <div class="v">{fmtInt(ag.participants.value)}</div>
+              <div class="l">people in the agronomy program</div>
+              <div class="s">The program’s yearly count, for {ag.participants.window.year}</div>
+            </div>
+          {/if}
+          {#if agWorkshops}
+            <div class="num" style:border-top-color={C.earth}>
+              <div class="v">{fmtInt(agWorkshops.value)}</div>
+              <div class="l">agronomy workshops</div>
+              <div class="s">{cap(agWorkshops.window.phrase)}</div>
+            </div>
+          {/if}
+          {#if agSeeds}
+            <div class="num" style:border-top-color={C.earth}>
+              <div class="v">{fmtInt(agSeeds.kg)} kg</div>
+              <div class="l">of seed returned</div>
+              <div class="s">{cap(agSeeds.window.phrase)}</div>
+            </div>
+          {/if}
+        </div>
+        {#if agSeeds}
+          <div class="ag-pile">
+            <SeedPile kg={agSeeds.kg} scaleKg={agSeeds.scaleKg} label="Seed returned {agSeeds.window.phrase}" animate={false} showTotal={false} />
+          </div>
+        {/if}
+      </div>
+    </section>
+  {/if}
+
   {#if programs.length}
     <section>
       <h2><span class="dot" style:background={C.teal}></span>{PROGRAMS.title}</h2>
       <p>{PROGRAMS.body} Attendances count one student at one session; “a week” is how many students usually take part.</p>
       <PrintHBars rows={programs} label="Attendances by program" />
-      {#if story.workshops}<p class="small">{fmtInt(story.workshops)} kitchen-garden workshop{story.workshops === 1 ? '' : 's'} held.</p>{/if}
     </section>
   {/if}
 
@@ -171,6 +212,7 @@
       <li>Each report is spread evenly across the days it covers (school days for school programs) and then added up by {word}. A gap in a chart means no report for that {word}.</li>
       <li>This report covers {fmtRange(p.from, p.to)}, within the current round of reporting. The last two weeks can still grow as late reports arrive.</li>
       <li>Lunches are meals served to pupils at {SCHOOLS_SENTENCE}. {METRIC_BY_ID.meals_staff_tailoring.label} are not included.</li>
+      <li>Agronomy is counted by the year: participants once a year (never added up), and workshops and seed returned for the year so far, whatever these dates.</li>
     </ul>
   </section>
 
@@ -296,9 +338,25 @@
     color: #48534e;
     max-width: 165mm;
   }
-  .small {
-    margin-top: 1.5mm !important;
-    font-size: 8.5pt !important;
+  .ag {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 70mm;
+    gap: 6mm;
+    align-items: end;
+    margin-top: 3mm;
+  }
+  .ag-nums {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4mm 6mm;
+  }
+  /* Fixed print colors for the pile's ground and caption. */
+  .ag-pile {
+    --ink: #1c2420;
+    --ink-2: #48534e;
+    --ink-3: #5f6963;
+    --rule-strong: #cbc3b0;
+    font-size: 8.5pt;
   }
   .key {
     margin-left: 3mm;

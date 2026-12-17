@@ -4,7 +4,7 @@
 // pipeline must catch: typos, text in number fields, duplicates, overlaps, gaps.
 
 import type { Cell, SheetExport } from '../shared/pipeline';
-import { dayToIso, isoToDay, isWeekday, startOfWeek } from '../shared/dates';
+import { dayToIso, isoToDay, isWeekday, startOfNextMonth, startOfWeek } from '../shared/dates';
 
 export const FORM_HEADER: string[] = [
   'Timestamp',
@@ -21,7 +21,7 @@ export const FORM_HEADER: string[] = [
   'Number of Primary School Classes Taught',
   'Starting Date 3',
   'Ending Date 3',
-  'Number of Agronomy Class Attendees',
+  'Number of Agronomy Program Participants',
   'Starting Date 4',
   'Ending Date 4',
   'Number of Meals Distributed (Amagoro Primary)',
@@ -77,8 +77,18 @@ export const FORM_HEADER: string[] = [
   'Mentorship Contact Hours (Ikapolok Primary)',
   'Classroom Contact Hours (Kidek Junior Secondary)',
   'Mentorship Contact Hours (Kidek Junior Secondary)',
+  // Questions added in December 2026 (seed returned, home and farm visits). Their date
+  // questions share one title, as in the form.
+  'Number of kg of seeds returned',
+  'Starting Date\nInput the MONTH / DAY / YEAR  ',
+  'Ending Date\nInput the MONTH / DAY / YEAR  ',
+  'Number of home/farm visits',
+  'Starting Date\nInput the MONTH / DAY / YEAR  ',
+  'Ending Date\nInput the MONTH / DAY / YEAR  ',
   'Anything else to share?',
 ];
+const PLAIN_START = 'Starting Date\nInput the MONTH / DAY / YEAR  ';
+const PLAIN_END = 'Ending Date\nInput the MONTH / DAY / YEAR  ';
 
 /** Invented school calendar used only by the fake data. */
 export const FAKE_TERMS: [string, string, string][] = [
@@ -238,13 +248,29 @@ export function makeFakeSheet(opts: { today: string; seed?: number }): SheetExpo
   for (const [s, e] of [['2025-08-11', '2025-08-15'], ['2026-04-13', '2026-04-17'], ['2026-08-10', '2026-08-14']]) {
     row('Programs Lead', 'Holiday Camps', isoToDay(e), (r) => put(r, col('Number of Students Attending Holiday Camps'), typed('Starting', 'Holiday Camp'), typed('Ending', 'Holiday Camp'), int(150, 260), s, e));
   }
-  // Agronomy.
-  row('Farm Lead', 'Agronomy', isoToDay('2025-02-17'), (r) => put(r, col('Number of Agronomy Class Attendees'), col('Starting Date 4'), col('Ending Date 4'), 84, '2025-02-17', '2025-02-17'));
-  row('Farm Lead', 'Agronomy', isoToDay('2025-03-14'), (r) => put(r, col('Number of Agronomy Class Attendees'), col('Starting Date 4'), col('Ending Date 4'), 120, '2025-03-13', '2025-03-14'));
-  row('Farm Lead', 'Agronomy', isoToDay('2026-05-07'), (r) => {
-    put(r, col('Number of Agronomy Class Attendees'), col('Starting Date 4'), col('Ending Date 4'), 96, '2026-05-07', '2026-05-07');
-    r[col('Number of Agronomy Workshops')] = 1;
-  });
+  // Agronomy. Participants are counted once a year, early in the year, for the whole year; the
+  // 2025 count used the 4th pair of dates (now the workshops'), the 2026 count its own (the 10th).
+  // Workshops are a few a year, each reported on its day. Seed comes back after each harvest;
+  // home and farm visits are reported monthly from 2026.
+  const PARTICIPANTS = col('Number of Agronomy Program Participants');
+  const WORKSHOPS = col('Number of Agronomy Workshops');
+  const SEEDS = [col('Number of kg of seeds returned'), FORM_HEADER.indexOf(PLAIN_START), FORM_HEADER.indexOf(PLAIN_END)] as const;
+  const VISITS = [col('Number of home/farm visits'), FORM_HEADER.lastIndexOf(PLAIN_START), FORM_HEADER.lastIndexOf(PLAIN_END)] as const;
+  row('Farm Lead', 'Agronomy', isoToDay('2025-02-18'), (r) => put(r, PARTICIPANTS, col('Starting Date 4'), col('Ending Date 4'), 152, '2025-01-01', '2025-12-31'), 0);
+  row('Farm Lead', 'Agronomy', isoToDay('2026-02-16'), (r) => put(r, PARTICIPANTS, col('Starting Date 10'), col('Ending Date 10'), 214, '2026-01-01', '2026-12-31'), 0);
+  for (let m = isoToDay('2025-08-01'); m <= today; m = startOfNextMonth(m)) {
+    for (const [p, from] of [[0.75, 8], [0.3, 20]] as const) {
+      if (!chance(p)) continue;
+      let day = m + from + int(0, 4);
+      while (!isWeekday(day)) day++;
+      row('Farm Lead', 'Agronomy', day, (r) => put(r, WORKSHOPS, col('Starting Date 4'), col('Ending Date 4'), 1, day, day));
+    }
+    const end = startOfNextMonth(m) - 1;
+    if (m >= isoToDay('2026-03-01') && end < today) row('Farm Lead', 'Agronomy', end, (r) => put(r, VISITS[0], VISITS[1], VISITS[2], int(60, 110), m, end), int(2, 10));
+  }
+  for (const [s, e, kg] of [['2026-01-12', '2026-01-23', 140], ['2026-08-10', '2026-08-21', 520], ['2026-12-07', '2026-12-11', 165]] as const) {
+    row('Farm Lead', 'Agronomy', isoToDay(e), (r) => put(r, SEEDS[0], SEEDS[1], SEEDS[2], kg, s, e), int(1, 4));
+  }
   // Photo submissions (no numbers; the link must never reach browsers).
   for (let i = 1; i <= 3; i++) {
     row('Programs Lead', '', isoToDay('2026-08-01') + i * 9, (r) => {
@@ -263,6 +289,8 @@ export function makeFakeSheet(opts: { today: string; seed?: number }): SheetExpo
   row('Programs Lead', 'Library', isoToDay('2026-09-02'), (r) => put(r, col('Number of Students Attending Sports Programs'), typed('Starting', 'Sports'), typed('Ending', 'Sports'), 55, '2026-08-26', '2026-08-30'));
   row('Lab Lead', 'Computer Lab', isoToDay('2026-05-20'), (r) => put(r, col('Number of Students Using Computer Lab'), typed('Starting', 'Computer Lab'), typed('Ending', 'Computer Lab'), 3100, '2026-02-02', '2026-05-15'));
   row('Test Test', 'Meals', isoToDay('2026-02-10'), (r) => put(r, col('Number of Meals Distributed (Amagoro Primary)'), col('Starting Date 5'), col('Ending Date 5'), 99999, '2026-02-09', '2026-02-10'));
+  // The seed question's ending date is a short-answer box in the form, so it can come back as text.
+  row('Farm Lead', 'Agronomy', isoToDay('2025-08-22'), (r) => put(r, SEEDS[0], SEEDS[1], SEEDS[2], 380, '2025-08-11', '22 Aug'));
   // Minutes typed as hours, and a row with both old lesson counts and contact hours.
   row('Ikapolok Primary Coordinator', 'Teaching / Mentorship', isoToDay('2026-10-09'), (r) => {
     r[col('Starting Date (Teaching / Mentoring)')] = '2026-10-05';

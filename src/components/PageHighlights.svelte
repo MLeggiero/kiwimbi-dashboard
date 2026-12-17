@@ -8,6 +8,7 @@
   import type { HighlightRow } from '../lib/highlights';
   import { milestones } from '../lib/insights';
   import { app, type PageId } from '../lib/state.svelte';
+  import AgronomyHighlights from './AgronomyHighlights.svelte';
   import HighlightCards from './HighlightCards.svelte';
   import Highlights from './Highlights.svelte';
   import Icon from './Icon.svelte';
@@ -50,7 +51,7 @@
           ],
         };
       case 'programs':
-        return { heading: 'By program', rows: [...ENRICHMENT.map((m) => one(m)), one('agronomy_workshops', 'Agronomy workshops')] };
+        return { heading: 'By program', rows: ENRICHMENT.map((m) => one(m)) };
       default:
         return { rows: [] };
     }
@@ -58,7 +59,16 @@
   const marks = $derived(app.page === 'overview' ? milestones(ds) : []);
 </script>
 
-{#if main || detail.rows.length}
+{#if app.page === 'agronomy'}
+  <!-- Agronomy is counted by the year: participants once a year, and too few workshops to compare week by week. -->
+  <section class="highlights" aria-labelledby="highlights-title">
+    <div class="intro">
+      <h2 id="highlights-title">Highlights</h2>
+      <p>The year so far, against the same dates last year. Changing the chart dates doesn't change these.</p>
+    </div>
+    <AgronomyHighlights />
+  </section>
+{:else if main || detail.rows.length}
   <section class="highlights" aria-labelledby="highlights-title">
     <div class="intro">
       <h2 id="highlights-title">Highlights</h2>

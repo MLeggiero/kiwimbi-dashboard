@@ -3,7 +3,7 @@
   import EChart from '../components/EChart.svelte';
   import { PHOTOS, PROGRAM_COPY, PROGRAMS } from '../content';
   import type { Dataset } from '../lib/dataset';
-  import { fmtInt, plural } from '../lib/format';
+  import { fmtInt } from '../lib/format';
   import { autoGranularity } from '../lib/series';
   import type { Story } from '../lib/story';
   import type { ChartTheme } from '../lib/theme.svelte';
@@ -25,7 +25,7 @@
   );
 </script>
 
-<Chapter id="programs" n="04" kicker={PROGRAMS.kicker} title={PROGRAMS.title} tone="coral" photo={PHOTOS.tailoring} flip>
+<Chapter id="programs" n="05" kicker={PROGRAMS.kicker} title={PROGRAMS.title} tone="coral" photo={PHOTOS.tailoring}>
   {#snippet intro()}
     <p class="body">{PROGRAMS.body}</p>
   {/snippet}
@@ -43,7 +43,7 @@
           <p>{r.text}</p>
           {#if r.stat && r.stat.total !== null}
             <p class="nums">
-              <strong class="num">{fmtInt(r.stat.total)}</strong> attendances{#if r.stat.typical}<span class="sep">·</span>about <strong class="num">{fmtInt(r.stat.typical)}</strong> a week{/if}{#if r.metric === 'agronomy_attendees' && story.workshops}<span class="sep">·</span>{plural(story.workshops, 'workshop')}{/if}
+              <strong class="num">{fmtInt(r.stat.total)}</strong> attendances{#if r.stat.typical}<span class="sep">·</span>about <strong class="num">{fmtInt(r.stat.typical)}</strong> a week{/if}
             </p>
           {:else}
             <p class="nums none">None reported for these dates.</p>

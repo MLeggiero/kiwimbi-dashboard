@@ -1,10 +1,9 @@
-import { countWeekdays, dayParts, fmtDay, fmtDayShort, fmtRange, shiftYears, startOfMonth, startOfWeek, startOfYear } from '../../shared/dates';
+import { countWeekdays, dayParts, fmtDay, fmtDayShort, fmtRange, monthLong, shiftYears, startOfMonth, startOfWeek, startOfYear } from '../../shared/dates';
 import { METRIC_BY_ID } from '../../shared/metrics';
 import { baseMetric, type Dataset, type SeriesKey } from './dataset';
 import { fmtInt, plural } from './format';
-import { breakNote, mostlyBreak, rangeStats } from './series';
+import { allLevels, breakNote, levelStats, mostlyBreak, rangeStats } from './series';
 import type { PageId } from './state.svelte';
-import { monthLong } from './story';
 import { likeForLike, type Basis } from './teaching';
 
 // The managers' highlights: the latest full week, the latest full month and the year so far,
@@ -93,7 +92,14 @@ export interface PeriodChange {
   /** Days with figures in each period. */
   aDays: number;
   bDays: number;
+  /** A headcount: a and b are the most reported in each period, never totals. */
+  level?: boolean;
+  /** Separate events or once a season: fewer days with figures is the change itself, not a gap. */
+  sparse?: boolean;
 }
+
+/** Reported as separate events or once a season (see MetricDef.sparse). */
+export const allSparse = (metrics: readonly SeriesKey[]) => metrics.length > 0 && metrics.every((k) => METRIC_BY_ID[baseMetric(k)].sparse);
 
 /**
  * Period A against period B for one measure. Unlike the takeaway titles, the change is always
@@ -101,6 +107,13 @@ export interface PeriodChange {
  * With `perDay`, periods of different lengths compare daily averages.
  */
 export function periodChange(ds: Dataset, metrics: readonly SeriesKey[], a: [number, number], b: [number, number], perDay = false): PeriodChange {
+  if (allLevels(metrics)) {
+    // Headcounts compare the most reported in each period, whatever the periods' lengths.
+    const la = levelStats(ds, metrics, a[0], a[1]);
+    const lb = levelStats(ds, metrics, b[0], b[1]);
+    const change = la.peak !== null && lb.peak !== null && lb.peak > 0 ? la.peak / lb.peak - 1 : null;
+    return { a: la.peak, b: lb.peak, change, basis: 'all', aDays: la.coveredDays, bDays: lb.coveredDays, level: true };
+  }
   const sa = rangeStats(ds, metrics, a[0], a[1]);
   const sb = rangeStats(ds, metrics, b[0], b[1]);
   const like = likeForLike(ds, metrics, a, b);
@@ -110,7 +123,7 @@ export function periodChange(ds: Dataset, metrics: readonly SeriesKey[], a: [num
   const va = perDay ? ca.total / days(a) : ca.total;
   const vb = perDay ? cb.total / days(b) : cb.total;
   const change = like.basis !== 'new' && ca.coveredDays && cb.coveredDays && vb > 0 ? va / vb - 1 : null;
-  return { a: sa.coveredDays ? sa.total : null, b: sb.coveredDays ? sb.total : null, change, basis: like.basis, aDays: sa.coveredDays, bDays: sb.coveredDays };
+  return { a: sa.coveredDays ? sa.total : null, b: sb.coveredDays ? sb.total : null, change, basis: like.basis, aDays: sa.coveredDays, bDays: sb.coveredDays, level: false, sparse: allSparse(metrics) };
 }
 
 export interface Highlight extends PeriodChange {
@@ -128,8 +141,15 @@ export function highlight(ds: Dataset, metrics: readonly SeriesKey[], p: Highlig
  * 200 this year". Null when the figures are comparable, or a school break already explains it.
  */
 export function thinNote(c: PeriodChange, inA: string, inB: string, bBreak = false): string | null {
-  if (c.change === null || bBreak || c.bDays >= 0.5 * c.aDays) return null;
+  // A headcount reads the same however few days a report covers, and fewer workshops is the change itself.
+  if (c.change === null || c.level || c.sparse || bBreak || c.bDays >= 0.5 * c.aDays) return null;
   return `only ${plural(c.bDays, 'day')} with figures ${inB}, against ${fmtInt(c.aDays)} ${inA}`;
+}
+
+/** "+10", "−2" or "same": the change in a small count (workshops, a yearly headcount). */
+export function countChange(a: number, b: number): { text: string; tone: 'up' | 'down' | 'same' } {
+  const d = Math.round(a) - Math.round(b);
+  return d === 0 ? { text: 'same', tone: 'same' } : { text: `${d > 0 ? '+' : '−'}${fmtInt(Math.abs(d))}`, tone: d > 0 ? 'up' : 'down' };
 }
 
 /** For colors: up, down, or the same (within 3%). */
