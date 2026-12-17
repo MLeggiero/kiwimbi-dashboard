@@ -46,7 +46,11 @@ export const COLUMN_SPECS: ColumnSpec[] = [
   { metric: 'books_checked_out', value: 'Number of Books Checked Out (KLC)', start: 'Starting Date 2', end: 'Ending Date 2', loc: 'klc', optional: true },
   // Old lesson counts, kept for history once they leave the form: estimated classroom hours.
   { metric: 'contact_classroom', value: 'Number of Primary School Classes Taught', start: 'Starting Date 3', end: 'Ending Date 3', scale: LESSON_HOURS, estimated: true, span: 1 },
-  { metric: 'agronomy_attendees', value: 'Number of Agronomy Class Attendees', start: 'Starting Date 4', end: 'Ending Date 4' },
+  // Agronomy participants (renamed from "Number of Agronomy Class Attendees" in December 2026,
+  // counted once a year) have had their own dates, the 10th "Starting Date" pair, since mid-2026.
+  // The 4th pair is now the workshops' dates. Older participant reports used the 4th pair, which
+  // the pipeline then borrows (and notes) as the dates from the same submission.
+  { metric: 'agronomy_participants', value: 'Number of Agronomy Program Participants', start: 'Starting Date 10', end: 'Ending Date 10' },
   { metric: 'agronomy_workshops', value: 'Number of Agronomy Workshops', start: 'Starting Date 4', end: 'Ending Date 4' },
   { metric: 'meals_amagoro', value: 'Number of Meals Distributed (Amagoro Primary)', start: 'Starting Date 5', end: 'Ending Date 5' },
   { metric: 'contact_classroom', value: 'Number of Secondary School Classes Taught', start: 'Starting Date 6', end: 'Ending Date 6', scale: LESSON_HOURS, estimated: true, span: 1 },
@@ -59,6 +63,10 @@ export const COLUMN_SPECS: ColumnSpec[] = [
   { metric: 'sports', value: 'Number of Students Attending Sports Programs', ...typed('Sports') },
   { metric: 'tailoring', value: 'Number of Students Attending Tailoring Lessons', ...typed('Tailoring Lessons') },
   { metric: 'carpentry', value: 'Number of Students Attending Carpentry Lessons', ...typed('Carpentry Lessons') },
+  // Added December 2026. Both date pairs are titled "Starting Date / Ending Date, Input the MONTH /
+  // DAY / YEAR", so they are told apart by order: the first pair is the seeds', the second the visits'.
+  { metric: 'agronomy_seeds', value: 'Number of kg of seeds returned', start: 'Starting Date Input the MONTH / DAY / YEAR', end: 'Ending Date Input the MONTH / DAY / YEAR', optional: true },
+  { metric: 'agronomy_visits', value: 'Number of home/farm visits', start: 'Starting Date Input the MONTH / DAY / YEAR 2', end: 'Ending Date Input the MONTH / DAY / YEAR 2', optional: true },
 ];
 
 /** Date columns shared by every teaching contact-hours question. Unique titles, so matched exactly. */
@@ -110,8 +118,6 @@ export const IGNORED_HEADERS = [
   'File Upload',
   'Program Type',
   'Do you want to submit other data?',
-  'Starting Date 10',
-  'Ending Date 10',
   'Column 33',
 ];
 

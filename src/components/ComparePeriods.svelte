@@ -3,12 +3,12 @@
   // page's measures, in one small table. Every change is shown when both periods have
   // figures, with school breaks explained. Nothing is drawn on the charts.
   import { dayToIso, fmtDay, fmtDayShort, fmtRange, isoToDay } from '../../shared/dates';
-  import { ENRICHMENT, MEAL_SCHOOLS, METRIC_BY_ID, STAFF_MEALS, TEACHING_METRICS } from '../../shared/metrics';
+  import { AGRONOMY_PARTICIPANTS, ENRICHMENT, MEAL_SCHOOLS, METRIC_BY_ID, STAFF_MEALS, TEACHING_METRICS } from '../../shared/metrics';
   import type { MetricId } from '../../shared/types';
   import { FOCUS_CHOICES, lengthText, type CompareMode, type Focus } from '../lib/compare';
   import type { SeriesKey } from '../lib/dataset';
   import { fmtInt, fmtPct } from '../lib/format';
-  import { changeTone, periodChange, thinNote } from '../lib/highlights';
+  import { changeTone, countChange, periodChange, thinNote } from '../lib/highlights';
   import { breakNote } from '../lib/series';
   import { app, type PageId } from '../lib/state.svelte';
   import { basisNote } from '../lib/teaching';
@@ -27,7 +27,13 @@
     meals: [{ label: 'School meals (3 schools)', metrics: MEAL_SCHOOLS }, ...MEAL_SCHOOLS.map((id) => one(id)), one(STAFF_MEALS[0], 'Staff & tailoring')],
     library: [one('library_visits', 'Library visits'), one('books_checked_out', 'Books checked out'), one('library_lessons', 'Library lessons')],
     mentorship: [{ label: 'Teaching contact hours', metrics: TEACHING_METRICS }, one('contact_classroom', 'In classrooms'), one('contact_mentorship', 'In mentoring sessions')],
-    programs: [{ label: 'Program attendances', metrics: ENRICHMENT }, ...ENRICHMENT.map((id) => one(id)), one('agronomy_workshops', 'Agronomy workshops')],
+    agronomy: [
+      one(AGRONOMY_PARTICIPANTS, 'Participants (the year’s count)'),
+      one('agronomy_workshops', 'Workshops'),
+      one('agronomy_seeds', 'Seed returned (kg)'),
+      one('agronomy_visits', 'Home and farm visits'),
+    ],
+    programs: [{ label: 'Program attendances', metrics: ENRICHMENT }, ...ENRICHMENT.map((id) => one(id))],
   };
   const TONE = { up: 'good', down: 'crit', same: 'neutral' } as const;
 
@@ -36,10 +42,15 @@
   const focusChoices = $derived(FOCUS_CHOICES.filter((f) => f.id !== 'term' || ds.terms.length));
   const rows = $derived(c ? (ROWS[app.page] ?? []).map((r) => ({ ...r, ...periodChange(ds, r.metrics, [c.a.from, c.a.to], [c.b.from, c.b.to], !c.sameLength) })) : []);
   const short = (from: number, to: number) => (from === to ? fmtDayShort(from) : `${fmtDayShort(from)} – ${fmtDayShort(to)}`);
+  /** A yearly headcount, or events (workshops, seed) over periods of the same length: the change is the difference itself. */
+  const counted = (r: { level?: boolean; sparse?: boolean }) => !!(r.level || (r.sparse && c?.sameLength));
   const notes = $derived.by(() => {
     if (!c) return [];
-    const out = [breakNote(fmtRange(c.a.from, c.a.to), c.a.from, c.a.to, ds.terms), breakNote(fmtRange(c.b.from, c.b.to), c.b.from, c.b.to, ds.terms)].filter((n): n is string => !!n);
-    if (!c.sameLength) out.push('The periods are different lengths, so the changes compare daily averages.');
+    // School breaks don't explain agronomy's figures: farming follows the seasons.
+    const breaks = app.page === 'agronomy' ? [] : [breakNote(fmtRange(c.a.from, c.a.to), c.a.from, c.a.to, ds.terms), breakNote(fmtRange(c.b.from, c.b.to), c.b.from, c.b.to, ds.terms)];
+    const out = breaks.filter((n): n is string => !!n);
+    if (!c.sameLength && rows.some((r) => !r.level)) out.push('The periods are different lengths, so the changes compare daily averages.');
+    if (rows.some((r) => counted(r))) out.push('Participants, workshops and seed returned show the difference itself, since small or yearly numbers make percentages jumpy.');
     if (c.b.from < ds.firstDay) out.push(`Figures start ${fmtDay(ds.firstDay)}.`);
     for (const r of rows) {
       const thin = thinNote(r, 'in the first period', 'in the second period');
@@ -107,6 +118,8 @@
               <td class="num">{fmtInt(r.b)}</td>
               <td class="num">
                 {#if r.basis === 'new'}<span class="badge neutral">new measure</span>
+                {:else if counted(r) && r.a !== null && r.b !== null}
+                  {@const cc = countChange(r.a, r.b)}<span class="badge {TONE[cc.tone]}">{cc.text}</span>
                 {:else if r.change !== null}<span class="badge {TONE[changeTone(r.change)]}">{fmtPct(r.change)}</span>
                 {:else if r.a !== null}<span class="badge neutral">no figures to compare</span>{/if}
               </td>

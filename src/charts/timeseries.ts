@@ -1,10 +1,11 @@
 import { fmtRange, ymdToDay } from '../../shared/dates';
 import type { ActiveDays } from '../../shared/types';
-import type { SeriesKey } from '../lib/dataset';
+import { METRIC_BY_ID } from '../../shared/metrics';
+import { baseMetric, type SeriesKey } from '../lib/dataset';
 import type { TableData } from '../lib/download';
 import type { EChartsCoreOption } from '../lib/echarts';
 import { fmtCompact, fmtInt, fmtOne } from '../lib/format';
-import { aggregate, cumulative, perActiveDay, rolling, rollingWindow } from '../lib/series';
+import { aggregate, allLevels, cumulative, perActiveDay, rolling, rollingWindow } from '../lib/series';
 import type { ViewContext } from '../lib/view';
 import { asParams, bandSeries, baseOption, ESTIMATED_LABEL, estimatedColor, estimatedItemStyle, estimatedLegend, numericValue, timeXAxes, tipNote, tipRow, tipTitle, tooltipBase, valueYAxes, type LegendItem } from './common';
 
@@ -38,6 +39,11 @@ export interface TimeSeriesInput {
   estimated?: SeriesKey[];
   /** Extra columns for the table and CSV only, kept off the chart (library lessons). */
   tableOnly?: SeriesSpec[];
+  /**
+   * Reports are separate events or come once a season (workshops, seed returned): periods
+   * without one aren't gaps, so they aren't hatched. Defaults to the metrics' own setting.
+   */
+  sparse?: boolean;
 }
 
 type Vals = (number | null)[];
@@ -52,17 +58,25 @@ const align = (vals: Vals, n: number): Vals => Array.from({ length: n }, (_, i) 
  */
 export function buildTimeSeries(inp: TimeSeriesInput): ChartResult {
   const { ctx, series, unit, activeDays } = inp;
-  const { buckets, theme, g, view } = ctx;
+  const { buckets, theme, g } = ctx;
   const n = buckets.length;
   const metrics = series.flatMap((s) => s.metrics);
+  // A headcount (agronomy participants) shows the most reported per period: it is never added
+  // up, run into a total or divided by days, and needs no average line.
+  const level = allLevels(metrics);
+  const view = level ? 'weekly' : ctx.view;
   const totalRaw = aggregate(ctx.ds, metrics, buckets).values;
-  const noReports = totalRaw.map((v) => v === null);
+  const sparse = inp.sparse ?? metrics.every((k) => METRIC_BY_ID[baseMetric(k)].sparse);
+  const noReports = totalRaw.map((v) => v === null && !sparse);
   const empty = totalRaw.every((v) => v === null);
   const prov = ctx.provisionalFrom;
   const isProv = (i: number) => prov !== null && i >= prov;
   const rate = view === 'rate';
-  const fmt = rate ? fmtOne : fmtInt;
-  const round = (v: number | null) => (v === null ? null : rate ? Math.round(v * 10) / 10 : Math.round(v));
+  // Small counts (a few workshops a week, spread from monthly reports) keep a decimal.
+  const largest = Math.max(0, ...(view === 'cumulative' ? cumulative(totalRaw) : totalRaw.map((v) => v ?? 0)));
+  const fine = rate || largest < 10;
+  const fmt = fine ? fmtOne : fmtInt;
+  const round = (v: number | null) => (v === null ? null : fine ? Math.round(v * 10) / 10 : Math.round(v));
   const cmpRaw = ctx.cmp ? align(aggregate(ctx.ds, metrics, ctx.cmp.buckets).values, n) : null;
   // Contact hours estimated from old lesson counts get the estimated style (single-series charts).
   const estRaw = inp.estimated && series.length === 1 ? aggregate(ctx.ds, inp.estimated, buckets).values : null;
@@ -135,7 +149,7 @@ export function buildTimeSeries(inp: TimeSeriesInput): ChartResult {
         stack: inp.grouped ? s.stack : 'total',
         barMaxWidth: inp.grouped ? 14 : 24,
         barGap: inp.grouped ? '20%' : undefined,
-        data: vals.map((v, i) => ({ value: v, itemStyle: { opacity: isProv(i) ? 0.4 : single ? 0.6 : 1 } })),
+        data: vals.map((v, i) => ({ value: v, itemStyle: { opacity: isProv(i) ? 0.4 : single && !level ? 0.6 : 1 } })),
         itemStyle: { color: s.color, borderRadius: top ? [4, 4, 0, 0] : 0, borderColor: theme.card, borderWidth: (single || inp.grouped) && !s.stack ? 0 : 1 },
         emphasis: { disabled: true },
         z: 2,
@@ -162,7 +176,7 @@ export function buildTimeSeries(inp: TimeSeriesInput): ChartResult {
     const totals = tx(totalRaw);
     if (series.length > 1 && !inp.grouped) addColumn('Total', totals);
     const win = rollingWindow(g);
-    if (win > 1 && !inp.grouped) {
+    if (win > 1 && !inp.grouped && !level) {
       const name = g === 'week' ? '4-week average' : '3-month average';
       const color = series.length === 1 ? series[0].color : theme.ink2;
       const trend = rolling(totals, win);
@@ -204,9 +218,11 @@ export function buildTimeSeries(inp: TimeSeriesInput): ChartResult {
   };
 
   const totalSum = totalRaw.reduce<number>((a, v) => a + (v ?? 0), 0);
+  const most = Math.max(0, ...totalRaw.map((v) => v ?? 0));
   const reported = totalRaw.filter((v) => v !== null).length;
   const periodWord = g === 'week' ? 'weeks' : g === 'month' ? 'months' : 'periods';
-  const summary = `${inp.title}: ${fmtInt(totalSum)} ${unit} from ${fmtRange(ctx.from, ctx.to)}, with reports in ${reported} of ${n} ${periodWord}. The Table button lists every value.`;
+  const amount = level ? `up to ${fmtInt(most)} ${unit}` : `${fmtInt(totalSum)} ${unit}`;
+  const summary = `${inp.title}: ${amount} from ${fmtRange(ctx.from, ctx.to)}, with reports in ${reported} of ${n} ${periodWord}. The Table button lists every value.`;
 
   return {
     option: {
@@ -214,7 +230,7 @@ export function buildTimeSeries(inp: TimeSeriesInput): ChartResult {
       grid: { left: 4, right: 12, top: 14, bottom: 4 },
       tooltip,
       xAxis: timeXAxes(theme, buckets),
-      yAxis: valueYAxes(theme, rate ? (v) => fmtOne(v) : fmtCompact),
+      yAxis: valueYAxes(theme, fine ? (v) => fmtOne(v) : fmtCompact),
       series: out,
     },
     table: { columns, rows },

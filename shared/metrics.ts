@@ -17,8 +17,11 @@ export const METRICS: MetricDef[] = [
   { id: 'carpentry', label: 'Carpentry lessons', short: 'Carpentry', program: 'programs', unit: 'attendances', activeDays: 'all', kind: 'attendance', defaultSpanDays: 7, scope: 'site' },
   { id: 'computer_lab', label: 'Computer lab', short: 'Computer lab', program: 'programs', unit: 'attendances', activeDays: 'weekdays', kind: 'attendance', defaultSpanDays: 5, scope: 'site' },
   { id: 'holiday_camp', label: 'Holiday camps', short: 'Holiday camps', program: 'programs', unit: 'attendances', activeDays: 'all', kind: 'attendance', defaultSpanDays: 5, scope: 'site' },
-  { id: 'agronomy_attendees', label: 'Agronomy attendees', short: 'Agronomy', program: 'programs', unit: 'attendees', activeDays: 'all', kind: 'attendance', defaultSpanDays: 1, scope: 'site' },
-  { id: 'agronomy_workshops', label: 'Agronomy workshops', short: 'Workshops', program: 'programs', unit: 'workshops', activeDays: 'all', kind: 'flow', defaultSpanDays: 1, scope: 'site' },
+  // Agronomy. Participants are counted once a year: a headcount, never added up (see MetricKind).
+  { id: 'agronomy_participants', label: 'Agronomy program participants', short: 'Participants', program: 'agronomy', unit: 'participants', activeDays: 'all', kind: 'level', defaultSpanDays: 365, scope: 'site' },
+  { id: 'agronomy_workshops', label: 'Agronomy workshops', short: 'Workshops', program: 'agronomy', unit: 'workshops', activeDays: 'all', kind: 'flow', defaultSpanDays: 1, scope: 'site', sparse: true },
+  { id: 'agronomy_seeds', label: 'Seed returned (kg)', short: 'Seed returned (kg)', program: 'agronomy', unit: 'kg of seed', activeDays: 'all', kind: 'flow', defaultSpanDays: 1, scope: 'site', sparse: true },
+  { id: 'agronomy_visits', label: 'Home and farm visits', short: 'Home & farm visits', program: 'agronomy', unit: 'visits', activeDays: 'all', kind: 'flow', defaultSpanDays: 30, scope: 'site' },
 ];
 
 export const METRIC_BY_ID = Object.fromEntries(METRICS.map((m) => [m.id, m])) as Record<MetricId, MetricDef>;
@@ -27,6 +30,7 @@ export const PROGRAMS: { id: ProgramId; label: string }[] = [
   { id: 'meals', label: 'Meals' },
   { id: 'library', label: 'Library' },
   { id: 'mentorship', label: 'Teaching & Mentoring' },
+  { id: 'agronomy', label: 'Agronomy' },
   { id: 'programs', label: 'Programs' },
 ];
 
@@ -56,7 +60,14 @@ export const BOOK_LOCATIONS: { id: BookLocation; label: string }[] = [
   { id: 'klc', label: 'KLC' },
 ];
 export const UNSPLIT_BOOKS_LABEL = 'All locations (not split)';
-export const ENRICHMENT: MetricId[] = ['sports', 'art', 'tailoring', 'carpentry', 'computer_lab', 'holiday_camp', 'agronomy_attendees'];
+/** Skills, arts and sport (the Programs page). Agronomy has a page and a story chapter of its own. */
+export const ENRICHMENT: MetricId[] = ['sports', 'art', 'tailoring', 'carpentry', 'computer_lab', 'holiday_camp'];
+
+/** Agronomy: participants (counted once a year), workshops, seed returned (kg), and home and farm visits. */
+export const AGRONOMY_PARTICIPANTS: MetricId = 'agronomy_participants';
+export const AGRONOMY: MetricId[] = [AGRONOMY_PARTICIPANTS, 'agronomy_workshops', 'agronomy_seeds', 'agronomy_visits'];
+/** Headcounts: never added up over time or across reports (see MetricKind). */
+export const LEVEL_METRICS: ReadonlySet<MetricId> = new Set(METRICS.filter((m) => m.kind === 'level').map((m) => m.id));
 
 /** Activity streams used for "programs reporting" counts and freshness. */
 export const STREAMS: { id: string; label: string; metrics: MetricId[] }[] = [
@@ -70,7 +81,7 @@ export const STREAMS: { id: string; label: string; metrics: MetricId[] }[] = [
   { id: 'carpentry', label: 'Carpentry', metrics: ['carpentry'] },
   { id: 'computer_lab', label: 'Computer lab', metrics: ['computer_lab'] },
   { id: 'holiday_camp', label: 'Holiday camps', metrics: ['holiday_camp'] },
-  { id: 'agronomy', label: 'Agronomy', metrics: ['agronomy_attendees', 'agronomy_workshops'] },
+  { id: 'agronomy', label: 'Agronomy', metrics: AGRONOMY },
 ];
 
 export const PROGRAM_IDS = new Set<string>(PROGRAMS.map((p) => p.id));

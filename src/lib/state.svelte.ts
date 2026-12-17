@@ -8,7 +8,7 @@ import { autoGranularity, type Granularity } from './series';
 
 /** 'story' is the impact story everyone sees; 'managers' is the detailed dashboard (managers land here). */
 export type Mode = 'story' | 'managers';
-export type PageId = 'overview' | 'meals' | 'library' | 'mentorship' | 'programs' | 'health';
+export type PageId = 'overview' | 'meals' | 'library' | 'mentorship' | 'agronomy' | 'programs' | 'health';
 export type ViewMode = 'weekly' | 'cumulative' | 'rate';
 export type GranChoice = 'auto' | Granularity;
 
@@ -17,6 +17,7 @@ export const PAGES: { id: PageId; label: string; icon: string }[] = [
   { id: 'meals', label: 'Meals', icon: 'plate' },
   { id: 'library', label: 'Library', icon: 'book' },
   { id: 'mentorship', label: 'Teaching & Mentoring', icon: 'school' },
+  { id: 'agronomy', label: 'Agronomy', icon: 'sprout' },
   { id: 'programs', label: 'Programs', icon: 'spark' },
   { id: 'health', label: 'Data health', icon: 'grid' },
 ];
@@ -111,8 +112,16 @@ class AppState {
     this.compare = mode;
   }
 
-  /** Open the comparison on something concrete: the last 4 weeks against the 4 before. */
+  /**
+   * Open the comparison on something concrete: the last 4 weeks against the 4 before. Agronomy
+   * opens on the chart's dates against the same dates last year: it is counted by the year.
+   */
   openCompare() {
+    if (this.page === 'agronomy') {
+      this.focus = 'range';
+      this.setCompare('yoy');
+      return;
+    }
     if (this.focus === 'range') this.focus = 'last4w';
     this.setCompare('prev');
   }

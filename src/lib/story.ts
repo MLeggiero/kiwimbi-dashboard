@@ -1,6 +1,7 @@
 import { ENRICHMENT, MEAL_SCHOOLS, METRIC_BY_ID, TEACHING_METRICS } from '../../shared/metrics';
-import { dayParts, fmtDay, fmtDayShort, fmtRange, startOfYear } from '../../shared/dates';
+import { dayParts, fmtDay, fmtDayShort, fmtRange, monthLong, startOfYear } from '../../shared/dates';
 import type { MetricId } from '../../shared/types';
+import { agronomyStory, type AgronomyStory } from './agronomy';
 import { MAIN_BOOKS, type Dataset } from './dataset';
 import type { Preset } from './presets';
 import { rangeStats, typicalWeekly } from './series';
@@ -9,9 +10,9 @@ import { EST_CLASSROOM } from './teaching';
 // The numbers behind the impact story. Pure functions of the dataset, so they can be
 // tested. The story never shows report counts or data-check counts (those are for
 // managers), and it sticks to the selected dates: no comparisons with earlier periods.
+// Agronomy's figures are yearly: participants, workshops and seed returned (see agronomy.ts).
 
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-export const monthLong = (m: number) => MONTHS_LONG[m - 1];
+export { monthLong };
 
 export interface StoryPeriod {
   preset: Preset;
@@ -101,7 +102,7 @@ export interface Story {
   /** Contact hours in an average school week (five school days with reports). */
   hoursPerWeek: number | null;
   programs: ProgramStat[];
-  workshops: number | null;
+  agronomy: AgronomyStory;
 }
 
 export function buildStory(ds: Dataset, preset: Preset, from: number, to: number): Story {
@@ -112,7 +113,6 @@ export function buildStory(ds: Dataset, preset: Preset, from: number, to: number
   const hours = measure(ds, TEACHING_METRICS, p);
   const hourStats = rangeStats(ds, TEACHING_METRICS, p.from, p.to);
   const mainBooks = rangeStats(ds, MAIN_BOOKS, p.from, p.to);
-  const workshops = rangeStats(ds, ['agronomy_workshops'], p.from, p.to);
   return {
     period: p,
     meals,
@@ -129,6 +129,6 @@ export function buildStory(ds: Dataset, preset: Preset, from: number, to: number
       const st = rangeStats(ds, [m], p.from, p.to);
       return { id: m, total: st.coveredDays ? st.total : null, typical: typicalWeekly(ds, m, p.from, p.to) };
     }),
-    workshops: workshops.coveredDays ? workshops.total : null,
+    agronomy: agronomyStory(ds, p.to),
   };
 }

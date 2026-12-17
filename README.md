@@ -167,7 +167,7 @@ a Google Apps Script user" bar; it can't be removed.
   change when a week or month falls in a school break ("August was mostly a school break").
 - **Dashboard Targets**: `Metric or program | Year | Target` (e.g. `meals | 2026 | 90000`).
   Adds a target pace line to the *this year vs last year* charts. Keys: `meals` (meals served),
-  `library` (library visits), `mentorship` (classes taught).
+  `library` (library visits), `mentorship` (classes taught), `agronomy_seeds` (kg of seed returned).
 
 ## Printing
 
@@ -188,6 +188,14 @@ or on each printed page (those show only "Kiwimbi · page N of M"). The wording 
 
 - **Lunches are the three partner schools** (Amagoro, Kidek, Ikapolok). Staff and tailoring meals are
   shown separately on the managers' Meals page and never added to the lunch count.
+- **Agronomy is counted by the year.** Participants are counted once a year: the count holds over
+  the dates it is given for (the year ahead is allowed) and is never added up, so a year shows its
+  count. Workshops (a few a year) and seed returned (after each harvest) are totalled for the year so
+  far, and the managers' page compares them only with the same dates last year, never week by week
+  or month by month, and gives the change as a count (+10 workshops), not a percentage. The story shows the year's participants, workshops (as sprouts) and seed (as a
+  pile that fills up, one color per month the seed came back), with last year's figures until this
+  year's first report arrives, whatever dates the timeline shows. Home and farm visits are on the
+  managers' Agronomy page only.
 - **Activity dates, not submission dates.** Each report covers a date range. Its value is spread evenly across the school days it covers (every day for camps and weekend programs), then added up by week, month or term. A report covering eleven weeks shows as eleven steady weeks, not a one-month spike. Totals never change.
 - **No report is not zero.** Weeks without reports are hatched and trend lines break there. School breaks (from the Terms tab) are shaded.
 - **The last two weeks are provisional.** Reports usually arrive within a few days, so recent weeks are drawn lighter or dotted.
@@ -202,6 +210,10 @@ or on each printed page (those show only "Kiwimbi · page N of M"). The wording 
 
   Managers see every flag, with a link to the row, on the Data health page.
 - **If a form question is renamed**, update the matching header in `shared/headers.ts`. The Data health page lists any column the dashboard doesn't recognize.
+  Questions that share a title (the plain "Starting Date" / "Ending Date" questions, and the seed and visit
+  dates titled "Starting Date, Input the MONTH / DAY / YEAR") are told apart by their order in the sheet,
+  so renaming one of them moves every later one: give it a new, unique title and update `shared/headers.ts`
+  at the same time.
 
 ## Local development
 

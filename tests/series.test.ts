@@ -7,7 +7,7 @@ import { runPipeline } from '../shared/pipeline';
 import { toPublicPayload } from '../shared/payload';
 import { dayToIso, isoToDay } from '../shared/dates';
 import { makeFakeSheet } from '../dev/fake-sheet';
-import { METRICS } from '../shared/metrics';
+import { LEVEL_METRICS, METRICS } from '../shared/metrics';
 import type { PublicFact, PublicPayload } from '../shared/types';
 
 const d = isoToDay;
@@ -58,10 +58,11 @@ describe('spreading reports across days', () => {
     const opts = { today, timezone: 'Africa/Nairobi', generatedAt: '', hashName: (n: string) => n };
     const p = toPublicPayload(runPipeline(makeFakeSheet({ today }), opts), { email: '', isManager: false }, today);
     const ds = buildDataset(p);
-    const ids = METRICS.map((m) => m.id);
+    // Headcounts (agronomy participants) are never added up, so they have no total to keep.
+    const ids = METRICS.filter((m) => m.kind !== 'level').map((m) => m.id);
     const allFrom = d('2024-06-01');
     const allTo = d('2026-10-31');
-    const factTotal = p.facts.reduce((sum, f) => sum + f.v, 0);
+    const factTotal = p.facts.filter((f) => !LEVEL_METRICS.has(f.m)).reduce((sum, f) => sum + f.v, 0);
     expect(rangeStats(ds, ids, allFrom, allTo).total).toBeCloseTo(factTotal, 6);
     for (const [from, to] of [['2026-01-01', '2026-09-23'], ['2025-03-17', '2025-11-02'], ['2026-02-11', '2026-02-11']]) {
       const expected = rangeStats(ds, ids, d(from), d(to)).total;

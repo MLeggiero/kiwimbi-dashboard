@@ -1,6 +1,6 @@
 import { countWeekdays, dayParts, fmtDayShort, fmtRange, isoToDay, monthName, shiftYears, startOfMonth, startOfNextMonth, startOfWeek, weekdayIndex } from '../../shared/dates';
 import type { ActiveDays, MetricId } from '../../shared/types';
-import type { Dataset, SeriesKey } from './dataset';
+import { isLevelKey, type Dataset, type SeriesKey } from './dataset';
 
 export type Granularity = 'week' | 'month' | 'term';
 
@@ -63,18 +63,22 @@ export interface RangeStats {
   coveredWeekdays: number;
 }
 
+/**
+ * Totals over a range. Headcounts (level metrics) count toward the days with reports but are
+ * never added into the total: use levelStats (or measureValue) for them.
+ */
 export function rangeStats(ds: Dataset, metrics: readonly SeriesKey[], from: number, to: number): RangeStats {
   let total = 0;
   let coveredDays = 0;
   let coveredWeekdays = 0;
+  const series = metrics.map((m) => ({ s: ds.daily[m], add: !isLevelKey(m) }));
   for (let d = from; d <= to; d++) {
     const i = d - ds.origin;
     if (i < 0 || i >= ds.length) continue;
     let covered = false;
-    for (const m of metrics) {
-      const s = ds.daily[m];
+    for (const { s, add } of series) {
       if (!s) continue;
-      total += s.values[i];
+      if (add) total += s.values[i];
       if (s.covered[i]) covered = true;
     }
     if (covered) {
@@ -85,13 +89,59 @@ export function rangeStats(ds: Dataset, metrics: readonly SeriesKey[], from: num
   return { total, days: Math.max(0, to - from + 1), coveredDays, coveredWeekdays };
 }
 
-/** Bucket totals. A bucket no report covers is null ("no reports"), never 0. */
+export interface LevelStats {
+  /** The most reported on any day of the range; null when no report covers it. */
+  peak: number | null;
+  /** The count on the last day a report covers, and that day. */
+  latest: number | null;
+  latestDay: number | null;
+  coveredDays: number;
+}
+
+/** Headcounts over a range: the most reported and the latest, never a sum. */
+export function levelStats(ds: Dataset, metrics: readonly SeriesKey[], from: number, to: number): LevelStats {
+  let peak = -Infinity;
+  let latest: number | null = null;
+  let latestDay: number | null = null;
+  let coveredDays = 0;
+  for (let d = from; d <= to; d++) {
+    const i = d - ds.origin;
+    if (i < 0 || i >= ds.length) continue;
+    let day = -Infinity;
+    for (const m of metrics) {
+      const s = ds.daily[m];
+      if (s?.covered[i]) day = Math.max(day, s.values[i]);
+    }
+    if (day === -Infinity) continue;
+    coveredDays++;
+    peak = Math.max(peak, day);
+    latest = day;
+    latestDay = d;
+  }
+  return { peak: coveredDays ? peak : null, latest, latestDay, coveredDays };
+}
+
+/** Every key is a headcount, so the measure is the most reported rather than a total. */
+export const allLevels = (metrics: readonly SeriesKey[]) => metrics.length > 0 && metrics.every(isLevelKey);
+
+/** A measure over a range: the total, or for headcounts the most reported. Null when nothing was reported. */
+export function measureValue(ds: Dataset, metrics: readonly SeriesKey[], from: number, to: number): number | null {
+  if (allLevels(metrics)) return levelStats(ds, metrics, from, to).peak;
+  const st = rangeStats(ds, metrics, from, to);
+  return st.coveredDays ? st.total : null;
+}
+
+/**
+ * Bucket totals (for headcounts, the most reported in each bucket). A bucket no report
+ * covers is null ("no reports"), never 0.
+ */
 export function aggregate(ds: Dataset, metrics: readonly SeriesKey[], buckets: Bucket[]): { values: (number | null)[]; coverage: number[] } {
   const values: (number | null)[] = [];
   const coverage: number[] = [];
+  const level = allLevels(metrics);
   for (const b of buckets) {
-    const st = rangeStats(ds, metrics, b.start, b.end);
-    values.push(st.coveredDays > 0 ? st.total : null);
+    const st = level ? levelStats(ds, metrics, b.start, b.end) : rangeStats(ds, metrics, b.start, b.end);
+    values.push(st.coveredDays > 0 ? ('peak' in st ? st.peak : st.total) : null);
     coverage.push(b.end >= b.start ? st.coveredDays / (b.end - b.start + 1) : 0);
   }
   return { values, coverage };

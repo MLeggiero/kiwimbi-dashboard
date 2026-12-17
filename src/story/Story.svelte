@@ -6,6 +6,7 @@
   import type { PrintTarget } from '../lib/print';
   import { app } from '../lib/state.svelte';
   import { readChartTheme, themeState } from '../lib/theme.svelte';
+  import AgronomyChapter from './AgronomyChapter.svelte';
   import Glance from './Glance.svelte';
   import Hero from './Hero.svelte';
   import HowWeCount from './HowWeCount.svelte';
@@ -32,6 +33,7 @@
   <LibraryChapter {story} {ds} {theme} />
   <MentoringChapter {story} {ds} {theme} />
   <MealsChapter {story} {ds} {theme} />
+  <AgronomyChapter {story} />
   <ProgramsChapter {story} {ds} {theme} />
 </main>
 <StoryFooter {onprint} />

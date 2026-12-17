@@ -7,7 +7,7 @@
   import type { SeriesKey } from '../lib/dataset';
   import { fmtInt } from '../lib/format';
   import { availablePresets, PRESETS } from '../lib/presets';
-  import { rangeStats } from '../lib/series';
+  import { allLevels, measureValue } from '../lib/series';
   import { app, type GranChoice, type PageId, type ViewMode } from '../lib/state.svelte';
   import Icon from './Icon.svelte';
   import RangeBrush from './RangeBrush.svelte';
@@ -19,6 +19,7 @@
     meals: { metrics: MEAL_SCHOOLS, unit: 'school meals' },
     library: { metrics: ['library_visits'], unit: 'library visits' },
     mentorship: { metrics: TEACHING_METRICS, unit: 'teaching contact hours' },
+    agronomy: { metrics: ['agronomy_workshops'], unit: 'workshops' },
     programs: { metrics: ENRICHMENT, unit: 'program attendances' },
   };
 
@@ -32,8 +33,10 @@
   const label = $derived(PRESETS.find((p) => p.id === app.activePreset)?.label ?? 'Custom dates');
   const total = $derived.by(() => {
     const t = TOTALS[app.page];
-    const st = t ? rangeStats(ds, t.metrics, from, to) : null;
-    return t && st?.coveredDays ? `${fmtInt(st.total)} ${t.unit}` : null;
+    const v = t ? measureValue(ds, t.metrics, from, to) : null;
+    if (!t || v === null) return null;
+    // A headcount is never added up: the dates show the most reported.
+    return allLevels(t.metrics) ? `up to ${fmtInt(v)} ${t.unit}` : `${fmtInt(v)} ${t.unit}`;
   });
 
   const word = $derived(app.granularity === 'week' ? 'week' : app.granularity === 'month' ? 'month' : 'term');

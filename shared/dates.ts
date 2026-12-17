@@ -100,6 +100,10 @@ export function countWeekdays(from: number, to: number): number {
 
 export const monthName = (m: number) => MONTHS[m - 1];
 
+const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** 'September' */
+export const monthLong = (m: number) => MONTHS_LONG[m - 1];
+
 /** 'Sep 23' */
 export function fmtDayShort(day: number): string {
   const { m, d } = dayParts(day);

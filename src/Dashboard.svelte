@@ -12,6 +12,7 @@
   import TopBar from './components/TopBar.svelte';
   import type { PrintTarget } from './lib/print';
   import { app, PAGES } from './lib/state.svelte';
+  import Agronomy from './pages/Agronomy.svelte';
   import DataHealth from './pages/DataHealth.svelte';
   import Library from './pages/Library.svelte';
   import Meals from './pages/Meals.svelte';
@@ -46,6 +47,8 @@
         <Library />
       {:else if app.page === 'mentorship'}
         <Mentorship />
+      {:else if app.page === 'agronomy'}
+        <Agronomy />
       {:else if app.page === 'programs'}
         <Programs />
       {:else if app.page === 'health'}
@@ -56,7 +59,7 @@
   <footer>
     <Icon name="lock" size={13} />
     Confidential: for Kiwimbi use only. Signed in as {app.data!.payload.viewer.email}. Figures come from the Kiwimbi Kenya data submission form and refresh about every 5 minutes.
-    Staff and tailoring meals appear on the Meals page only and are never part of the meals count.
+    Staff and tailoring meals appear on the Meals page only and are never part of the meals count. Agronomy participants are a headcount, so they are never added up.
   </footer>
 </div>
 

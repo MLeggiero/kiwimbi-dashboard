@@ -196,7 +196,8 @@ export function runPipeline(sheet: SheetExport, opts: PipelineOptions): CleanRes
         flag('end_before_start', true, `Ends ${end}, before it starts (${start}).`);
         continue;
       }
-      if (sd < minDay || ed > maxDay) {
+      // A yearly headcount may be given for the whole year ahead (counted at the start of the year).
+      if (sd < minDay || ed > (x.def.kind === 'level' ? maxDay + 366 : maxDay)) {
         flag('date_out_of_range', true, `Dates ${start} to ${end} look like a typo.`);
         continue;
       }
@@ -208,7 +209,8 @@ export function runPipeline(sheet: SheetExport, opts: PipelineOptions): CleanRes
       }
       seen.add(key);
       if (assumption) flag('assumed_dates', false, assumption);
-      if (ed - sd + 1 > longSpan) flag('long_span', false, `One report covers ${ed - sd + 1} days.`);
+      // A yearly headcount is meant to cover a long stretch.
+      if (ed - sd + 1 > longSpan && x.def.kind !== 'level') flag('long_span', false, `One report covers ${ed - sd + 1} days.`);
       const fact: Fact & { row: number } = { m: metric, s: start, e: end, v: value, t: submitted ?? end, row: rowNum };
       if (reporter) fact.r = reporter;
       if (assumption) fact.a = 1;
@@ -281,7 +283,7 @@ export function highHours(rowHours: Fact[]): string | null {
 /**
  * Keeps only what falls on or after the data start. A report that runs across the start
  * keeps the share of its value for the days from the start on (spread the same way the
- * charts spread it). A row is in scope when its reports reach the start; a row with no
+ * charts spread it); a headcount keeps its whole count. A row is in scope when its reports reach the start; a row with no
  * usable report (a typo, say) is in scope when it was sent on or after the start. Issues
  * for rows out of scope are dropped as well.
  */
@@ -307,6 +309,11 @@ function limitToStart(start: ISODate, facts: RowFact[], issues: Issue[], submiss
     }
     if (s >= startDay) {
       kept.push(f);
+      continue;
+    }
+    if (METRIC_BY_ID[f.m].kind === 'level') {
+      // A headcount holds on every day it covers, so the part from the start keeps the whole count.
+      kept.push({ ...f, s: start });
       continue;
     }
     const mode = METRIC_BY_ID[f.m].activeDays;
